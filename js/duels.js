@@ -1,4 +1,4 @@
-/* APP RAP : l'app de duels (reprise de tournoi-huntrill.html, sans prénoms écrits en dur).
+/* Trap-Shit : l'app de duels (reprise de tournoi-huntrill.html, sans prénoms écrits en dur).
    Moteur : un tri fusion par joueur, puis une vérification finale. Tout est recalculé à partir des choix enregistrés
    (paire → gagnant + horodatage) : modifier un ancien choix recalcule proprement le classement. */
 (function () {
@@ -38,7 +38,7 @@ let me = local.get('apprap-ecran-' + partie.id, 'all'), rand = local.get('apprap
 if (me !== 'all' && !IDS.includes(me)) me = 'all';
 const shown = new Set(SOLO ? IDS : []);
 IDS.forEach(p => { dec[p] = {}; stamps[p] = {}; });
-document.title = 'Tournoi ' + ART.nom + ' · APP RAP';
+document.title = 'Tournoi ' + ART.nom + ' · Trap-Shit';
 document.getElementById('artiste').textContent = ART.nom;
 
 function cleanCfg(c) {

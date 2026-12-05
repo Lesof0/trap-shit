@@ -1,4 +1,4 @@
-/* APP RAP : page Compte (connexion, création de compte, mot de passe oublié, déconnexion) */
+/* Trap-Shit : page Compte (connexion, création de compte, mot de passe oublié, déconnexion) */
 (function () {
 'use strict';
 const A = window.APPRAP, esc = A.esc, N = A.nuage, box = document.getElementById('compte');

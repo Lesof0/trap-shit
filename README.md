@@ -1,4 +1,4 @@
-# APP RAP
+# Trap-Shit
 
 Classer tous les sons d'un artiste avec des duels « un son contre un autre ». Chaque joueur obtient son propre classement, complet et exact ; à plusieurs, un classement moyen en plus.
 

@@ -1,4 +1,4 @@
--- APP RAP : base de données Supabase
+-- Trap-Shit : base de données Supabase
 -- À coller une seule fois dans Supabase : menu de gauche « SQL Editor » → « New query » → coller → « Run ».
 -- Peut être relancé sans risque (ne supprime rien).
 

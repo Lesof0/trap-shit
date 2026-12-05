@@ -1,4 +1,4 @@
-/* APP RAP : page d'accueil (cartes artistes et lancement d'une partie). La liste des parties est dans js/parties.js. */
+/* Trap-Shit : page d'accueil (cartes artistes et lancement d'une partie). La liste des parties est dans js/parties.js. */
 (function () {
 'use strict';
 const A = window.APPRAP, esc = A.esc, $ = s => document.querySelector(s);

@@ -1,4 +1,4 @@
-# Mettre APP RAP en ligne, pas à pas
+# Mettre Trap-Shit en ligne, pas à pas
 
 Tout est gratuit. Compte environ 20 minutes la première fois.
 
@@ -45,7 +45,7 @@ Les commandes ci-dessous utilisent le chemin actuel. Si tu déplaces le dossier,
 ## Étape 2 : créer le compte GitHub
 
 1. Va sur **github.com/signup**.
-2. Saisis ton e-mail, un mot de passe, un nom d'utilisateur. **Le nom d'utilisateur apparaîtra dans l'adresse du site** : `https://<nom>.github.io/app-rap/`.
+2. Saisis ton e-mail, un mot de passe, un nom d'utilisateur. **Le nom d'utilisateur apparaîtra dans l'adresse du site** : `https://<nom>.github.io/trap-shit/`.
 3. Valide le code reçu par e-mail.
 4. Choisis le plan **Free**.
 
@@ -63,10 +63,10 @@ git config --global user.email "12345678+nom@users.noreply.github.com"
 ## Étape 3 : créer le dépôt sur GitHub
 
 1. Sur github.com, bouton **+** en haut à droite → **New repository**.
-2. **Repository name** : `app-rap`.
+2. **Repository name** : `trap-shit`.
 3. Coche **Public**. GitHub Pages gratuit demande un dépôt public : le code sera visible par tous, ce qui ne pose pas de problème, il n'y a aucun secret dedans.
 4. **Ne coche rien d'autre** (pas de README, pas de .gitignore, pas de licence).
-5. **Create repository**. Laisse la page ouverte : elle affiche l'adresse du dépôt, `https://github.com/<nom>/app-rap.git`.
+5. **Create repository**. Laisse la page ouverte : elle affiche l'adresse du dépôt, `https://github.com/<nom>/trap-shit.git`.
 
 ---
 
@@ -84,7 +84,7 @@ git add .
 git commit -m "Première version du site"
 ```
 ```powershell
-git remote add origin https://github.com/<nom>/app-rap.git
+git remote add origin https://github.com/<nom>/trap-shit.git
 ```
 ```powershell
 git push -u origin main
@@ -102,7 +102,7 @@ Le fichier `.gitignore` garde sur ton PC, sans les publier : le brief, l'ancien 
 2. Menu de gauche : **Pages**.
 3. **Source** : *Deploy from a branch*.
 4. **Branch** : `main`, dossier `/ (root)` → **Save**.
-5. Attends 1 à 2 minutes, recharge la page : l'adresse du site s'affiche en haut, `https://<nom>.github.io/app-rap/`.
+5. Attends 1 à 2 minutes, recharge la page : l'adresse du site s'affiche en haut, `https://<nom>.github.io/trap-shit/`.
 
 Le lecteur YouTube marche directement en ligne (pas d'erreur 153).
 
@@ -149,8 +149,8 @@ Le code des comptes est déjà dans le site. Il reste en veille tant que `js/con
 4. **Créer la table** : menu de gauche **SQL Editor** → **New query**. Ouvre le fichier `supabase/schema.sql` du projet, copie tout, colle-le, clique **Run**. Tu dois voir « Success. No rows returned ».
 
 5. **Adresses du site** : menu de gauche **Authentication** → **URL Configuration** :
-   - **Site URL** : `https://<nom>.github.io/app-rap/`
-   - **Redirect URLs** → **Add URL** : `https://<nom>.github.io/app-rap/**` puis `http://localhost:8000/**` (pour tester sur le PC).
+   - **Site URL** : `https://<nom>.github.io/trap-shit/`
+   - **Redirect URLs** → **Add URL** : `https://<nom>.github.io/trap-shit/**` puis `http://localhost:8000/**` (pour tester sur le PC).
 
    C'est là que renvoient les liens des e-mails (confirmation du compte, mot de passe oublié).
 

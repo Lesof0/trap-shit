@@ -1,4 +1,4 @@
-/* APP RAP : outils communs (stockage, parties, artistes).
+/* Trap-Shit : outils communs (stockage, parties, artistes).
    JavaScript classique : aucun framework, aucune étape de build.
    Le stockage passe par APPRAP.store : c'est lui qu'on branchera sur Supabase pour les comptes. */
 window.APPRAP = (function () {
@@ -88,7 +88,7 @@ function ajouterArtiste(def) {
     ? { id: r[0], t: r[1], c: r[2], k: r[3], p: r[4], d: String(r[5] || ''), am: r[6] || '', yt: r[7] || yt[r[0]] || '' }
     : { am: '', d: '', ...r, yt: r.yt || yt[r.id] || '' });
   const parId = {};
-  sons.forEach(s => { if (parId[s.id]) console.warn('APP RAP : id de son en double', s.id); parId[s.id] = s; });
+  sons.forEach(s => { if (parId[s.id]) console.warn('Trap-Shit : id de son en double', s.id); parId[s.id] = s; });
   DONNEES[def.id] = { ...def, sons, parId, types: def.types || {},
     popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]) };
 }

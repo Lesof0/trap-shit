@@ -1,4 +1,4 @@
-/* APP RAP : comptes et sauvegarde en ligne (Supabase).
+/* Trap-Shit : comptes et sauvegarde en ligne (Supabase).
    Le navigateur reste la sauvegarde principale (rapide, marche hors ligne) ; quand on est connecté,
    chaque partie est aussi envoyée au compte, et récupérée sur les autres appareils.
    Sans clés dans js/config.js, tout ce fichier se met en veille et le site marche sans comptes. */
@@ -17,7 +17,7 @@ function cleSecrete(k) {
 let actif = !!(C.supabaseUrl && C.supabaseCle);
 if (actif && cleSecrete(C.supabaseCle)) {
   actif = false;
-  console.error('APP RAP : la clé dans js/config.js est une clé SECRÈTE (service_role). Retire-la tout de suite et mets la clé « anon / publishable ».');
+  console.error('Trap-Shit : la clé dans js/config.js est une clé SECRÈTE (service_role). Retire-la tout de suite et mets la clé « anon / publishable ».');
 }
 
 const liste = k => { const v = local.get(k, []); return Array.isArray(v) ? v : []; };
@@ -46,7 +46,7 @@ function client() {
         ok(cl);
       } catch (e) { console.error(e); ok(null); }
     };
-    s.onerror = () => { console.error('APP RAP : impossible de charger Supabase'); pClient = null; ok(null); };
+    s.onerror = () => { console.error('Trap-Shit : impossible de charger Supabase'); pClient = null; ok(null); };
     document.head.appendChild(s);
   }));
 }

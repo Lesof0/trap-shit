@@ -1,4 +1,4 @@
-/* APP RAP : liste des parties (accueil et « Mes classements »), suppression, import d'une sauvegarde.
+/* Trap-Shit : liste des parties (accueil et « Mes classements »), suppression, import d'une sauvegarde.
    <div id="parties" data-limite="3"> : n'affiche que les 3 plus récentes, avec un lien « Tout voir ». */
 (function () {
 'use strict';
@@ -79,7 +79,7 @@ document.addEventListener('change', e => {
     location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
   }).catch(err => alert(err && err.message === 'stockage'
     ? 'Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).'
-    : 'Ce fichier n’est pas une sauvegarde APP RAP.'));
+    : 'Ce fichier n’est pas une sauvegarde Trap-Shit.'));
   i.value = '';
 });
 
