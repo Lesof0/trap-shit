@@ -44,3 +44,7 @@ puis ouvrir http://localhost:8000.
 ## Mise en ligne
 
 Voir `GUIDE-mise-en-ligne.md`.
+
+Après chaque modification d'un fichier `css/` ou `js/`, augmente le numéro `?v=` dans les balises
+`<script>` et `<link>` des 4 pages HTML (par exemple `?v=5` → `?v=6`) : sinon les navigateurs
+peuvent garder l'ancienne version en mémoire.
