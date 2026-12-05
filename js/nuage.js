@@ -25,9 +25,10 @@ const emettre = (nom, detail) => window.dispatchEvent(new CustomEvent(nom, { det
 let etatSync = 'local';
 function etat(e) { etatSync = e; emettre('apprap-sync', e); }
 function setCompte(u) {
-  const avant = A.compte();
-  local.set('apprap-compte', u ? { id: u.id, email: u.email || '' } : null);
-  if ((avant && avant.id) !== (u && u.id)) emettre('apprap-compte', A.compte());
+  const avant = A.compte() || {}, m = (u && u.user_metadata) || {};
+  const pseudo = typeof m.pseudo === 'string' ? m.pseudo.slice(0, A.MAX_PSEUDO) : '';
+  local.set('apprap-compte', u ? { id: u.id, email: u.email || '', pseudo } : null);
+  if (avant.id !== (u && u.id) || (avant.pseudo || '') !== pseudo) emettre('apprap-compte', A.compte());
 }
 
 // ---- client Supabase, chargé à la demande ----
@@ -163,8 +164,8 @@ A.nuage = {
   get etat() { return etatSync; },
   client, tirer, tirerUne, envoyer,
   enAttente: () => liste(A_ENVOYER).length,
-  async inscrire(email, mdp) {
-    const r = await appel(cl => cl.auth.signUp({ email, password: mdp, options: { emailRedirectTo: urlCompte() } }));
+  async inscrire(email, mdp, pseudo) {
+    const r = await appel(cl => cl.auth.signUp({ email, password: mdp, options: { emailRedirectTo: urlCompte(), data: { pseudo } } }));
     if (r.erreur) return r;
     const u = r.data.user;
     if (u && Array.isArray(u.identities) && !u.identities.length) return { erreur: MSG.user_already_exists };
@@ -173,6 +174,11 @@ A.nuage = {
   connecter: (email, mdp) => appel(cl => cl.auth.signInWithPassword({ email, password: mdp })),
   oubli: email => appel(cl => cl.auth.resetPasswordForEmail(email, { redirectTo: urlCompte('?recup=1') })),
   nouveauMdp: mdp => appel(cl => cl.auth.updateUser({ password: mdp })),
+  async changerPseudo(pseudo) {
+    const r = await appel(cl => cl.auth.updateUser({ data: { pseudo } }));
+    if (!r.erreur && r.data && r.data.user) setCompte(r.data.user);
+    return r;
+  },
   async deconnecter() {
     const c = A.compte(), cl = await client();
     await envoyer();
@@ -199,8 +205,8 @@ function entete() {
   if (!el) return;
   const c = A.compte();
   el.hidden = !actif;
-  el.textContent = c ? (c.email.split('@')[0] || 'Mon compte') : 'Connexion';
-  el.title = c ? 'Connecté : ' + c.email : 'Se connecter ou créer un compte';
+  el.textContent = c ? (c.pseudo || 'Mon compte') : 'Connexion';
+  el.title = c ? 'Mon compte' : 'Se connecter ou créer un compte';
 }
 addEventListener('apprap-compte', entete);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', entete); else entete();

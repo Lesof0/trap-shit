@@ -34,7 +34,17 @@ function nettoyer(p) {
     compte: typeof p.compte === 'string' && /^[0-9a-f-]{36}$/i.test(p.compte) ? p.compte : null,
     resume: { choix: +r.choix || 0, fini: !!r.fini } };
 }
-// Le compte connecté sur ce navigateur ({id, email}) ou null. Tenu à jour par js/nuage.js.
+// Pseudo du compte : 2 à 20 caractères, lettres (accents compris), chiffres, espace, point, tiret, tiret bas.
+// Renvoie { pseudo } nettoyé, ou { erreur }.
+const MAX_PSEUDO = 20;
+function verifierPseudo(s) {
+  const p = String(s || '').replace(/\s+/g, ' ').trim();
+  if (p.length < 2) return { erreur: 'Choisis un pseudo d’au moins 2 caractères.' };
+  if (p.length > MAX_PSEUDO) return { erreur: 'Ton pseudo doit faire 20 caractères au maximum.' };
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(p)) return { erreur: 'Pour le pseudo : lettres, chiffres, espace, point, tiret ou tiret bas seulement.' };
+  return { pseudo: p };
+}
+// Le compte connecté sur ce navigateur ({id, email, pseudo}) ou null. Tenu à jour par js/nuage.js.
 const compte = () => { const c = local.get('apprap-compte', null); return c && typeof c.id === 'string' ? c : null; };
 function nouvellePartie(artiste, noms) {
   const t = Date.now(), c = compte();
@@ -97,7 +107,7 @@ function chargerArtiste(id) {
 // Nombre de duels attendu pour n sons : tri fusion (~ n·log2(n) − 1,25n) + vérification finale (~ 1 par son)
 const estimation = (n, verif = true) => n < 2 ? 0 : Math.max(1, Math.round(n * Math.log2(n) - 1.25 * n + (verif ? n * 1.05 : 0)));
 
-const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, ajouterArtiste, chargerArtiste, estimation, ARTISTES: [],
+const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, ARTISTES: [],
   apresSauvegarde: null };
 return api;
 })();

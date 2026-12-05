@@ -16,7 +16,7 @@ function vArtistes() {
 function ouvrir(id) {
   const a = A.ARTISTES.find(x => x.id === id);
   if (!a) return;
-  st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', ''), noms: ['', ''], info: 'Chargement des sons…' };
+  st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], info: 'Chargement des sons…' };
   vDlg();
   dlg.showModal();
   A.chargerArtiste(id).then(ART => {
