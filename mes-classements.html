@@ -2,33 +2,31 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://embed.music.apple.com; connect-src 'self' https://mxyfvckijrtxtehuddvq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mes classements · Trap-Shit</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ffe11a'/%3E%3Ctext x='32' y='46' font-family='Impact,sans-serif' font-size='38' font-weight='900' text-anchor='middle' fill='%230b0b0b'%3EVS%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=8">
 </head>
 <body>
-<div class="wrap">
-<header>
-  <a class="logo" href="index.html">TRAP-<b>SHIT</b></a>
-  <nav><a href="mes-classements.html" class="on" aria-current="page">Mes classements</a><a id="lien-compte" href="compte.html" hidden>Connexion</a></nav>
-</header>
-<main>
-  <section class="hero slim">
-    <h1>Mes <b>classements</b></h1>
-    <p>Les parties en cours et terminées. Reprends-en une là où tu l’avais laissée, ou revois les classements.</p>
-  </section>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html">TRAP-SHIT</a>
+  <nav aria-label="Menu"><a href="mes-classements.html" aria-current="page">Mes classements</a><a id="lien-compte" href="compte.html">Connexion</a></nav>
+</div></header>
+<main class="wrap">
+  <h1 class="sec" style="font-size:clamp(48px,7vw,80px);margin-top:32px">Mes classements</h1>
+  <p class="note" style="margin:0;font-size:16px">Les parties en cours et terminées. Reprends-en une, ou revois les classements.</p>
   <div id="parties"></div>
-  <p style="margin-top:24px"><a class="play" href="index.html#artistes">+ Nouvelle partie</a></p>
+  <p style="margin-top:28px"><a class="btn" href="index.html#artistes">+ Nouvelle partie</a></p>
 </main>
-</div>
-<script src="js/config.js?v=6"></script>
-<script src="js/commun.js?v=6"></script>
-<script src="data/artistes.js?v=6"></script>
-<script src="js/nuage.js?v=6"></script>
-<script src="js/parties.js?v=6"></script>
+<script src="js/config.js?v=8"></script>
+<script src="js/commun.js?v=8"></script>
+<script src="data/artistes.js?v=8"></script>
+<script src="js/nuage.js?v=8"></script>
+<script src="js/parties.js?v=8"></script>
 </body>
 </html>

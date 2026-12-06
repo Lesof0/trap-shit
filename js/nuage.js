@@ -22,11 +22,12 @@ if (actif && cleSecrete(C.supabaseCle)) {
 
 const liste = k => { const v = local.get(k, []); return Array.isArray(v) ? v : []; };
 const emettre = (nom, detail) => window.dispatchEvent(new CustomEvent(nom, { detail }));
-let etatSync = 'local';
+let etatSync = 'local', recupVue = false;
 function etat(e) { etatSync = e; emettre('apprap-sync', e); }
 function setCompte(u) {
   const avant = A.compte() || {}, m = (u && u.user_metadata) || {};
-  const pseudo = typeof m.pseudo === 'string' ? m.pseudo.slice(0, A.MAX_PSEUDO) : '';
+  // le pseudo stocké dans le compte peut être modifié hors du site : on le revérifie
+  const pseudo = A.verifierPseudo(typeof m.pseudo === 'string' ? m.pseudo : '').pseudo || '';
   local.set('apprap-compte', u ? { id: u.id, email: u.email || '', pseudo } : null);
   if (avant.id !== (u && u.id) || (avant.pseudo || '') !== pseudo) emettre('apprap-compte', A.compte());
 }
@@ -52,7 +53,7 @@ function client() {
 }
 function surChangement(ev, session) {
   const u = session && session.user;
-  if (ev === 'PASSWORD_RECOVERY') emettre('apprap-recup');
+  if (ev === 'PASSWORD_RECOVERY') { recupVue = true; emettre('apprap-recup'); }
   if (u) {
     const nouveau = (A.compte() || {}).id !== u.id;
     setCompte(u);
@@ -173,7 +174,14 @@ A.nuage = {
   },
   connecter: (email, mdp) => appel(cl => cl.auth.signInWithPassword({ email, password: mdp })),
   oubli: email => appel(cl => cl.auth.resetPasswordForEmail(email, { redirectTo: urlCompte('?recup=1') })),
-  nouveauMdp: mdp => appel(cl => cl.auth.updateUser({ password: mdp })),
+  // seulement après un lien « mot de passe oublié » ouvert sur cette page ; les autres appareils sont ensuite déconnectés
+  get recupVue() { return recupVue; },
+  async nouveauMdp(mdp) {
+    if (!recupVue) return { erreur: 'Ouvre le lien reçu par e-mail pour changer ton mot de passe.' };
+    const r = await appel(cl => cl.auth.updateUser({ password: mdp }));
+    if (!r.erreur) { recupVue = false; await appel(cl => cl.auth.signOut({ scope: 'others' })); }
+    return r;
+  },
   async changerPseudo(pseudo) {
     const r = await appel(cl => cl.auth.updateUser({ data: { pseudo } }));
     if (!r.erreur && r.data && r.data.user) setCompte(r.data.user);
@@ -182,9 +190,11 @@ A.nuage = {
   async deconnecter() {
     const c = A.compte(), cl = await client();
     await envoyer();
-    if (cl) await cl.auth.signOut({ scope: 'local' });
+    if (cl) { try { const { error } = await cl.auth.signOut({ scope: 'local' }); if (error) console.error(error); } catch (e) { console.error(e); } }
+    // même hors ligne : on efface la session enregistrée, pour que la personne suivante ne soit pas connectée
+    try { Object.keys(localStorage).filter(k => k.startsWith('sb-') || k === 'apprap-prenom').forEach(k => localStorage.removeItem(k)); } catch (e) {}
     // les parties du compte sont en ligne : on les retire de ce navigateur
-    if (c) A.store.tout().forEach(p => { if (p.compte === c.id) A.store.suppr(p.id); });
+    if (c) A.store.tout().forEach(p => { if (p.compte === c.id) { A.store.suppr(p.id); local.del('apprap-ecran-' + p.id); } });
     local.set(A_ENVOYER, []); local.set(A_SUPPR, []);
     setCompte(null); etat('local');
   },

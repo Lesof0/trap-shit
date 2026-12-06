@@ -2,28 +2,31 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://embed.music.apple.com; connect-src 'self' https://mxyfvckijrtxtehuddvq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tournoi · Trap-Shit</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ffe11a'/%3E%3Ctext x='32' y='46' font-family='Impact,sans-serif' font-size='38' font-weight='900' text-anchor='middle' fill='%230b0b0b'%3EVS%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0b0b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=8">
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="brand"><a class="logo" href="index.html" title="Retour à l’accueil">TRAP-<b>SHIT</b></a><h1>Tournoi <b id="artiste"></b></h1></div>
-  <nav id="nav"><a href="#duel">Duel</a><a href="#classements">Classements</a><a href="#choix">Choix</a><a href="#sons">Sons</a><a href="#reglages">Réglages</a></nav>
-  <span class="sync" id="sync"><i></i>Chargement…</span>
-</header>
-<div class="progs" id="progs"></div>
-<main id="view"><p class="note">Chargement du tournoi…</p></main>
-</div>
-<script src="js/config.js?v=6"></script>
-<script src="js/commun.js?v=6"></script>
-<script src="data/artistes.js?v=6"></script>
-<script src="js/nuage.js?v=6"></script>
-<script src="js/duels.js?v=6"></script>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html">TRAP-SHIT</a>
+  <nav aria-label="Menu"><a href="mes-classements.html">Mes classements</a><a id="lien-compte" href="compte.html">Connexion</a></nav>
+</div></header>
+<div class="wrap titre"><h1 id="artiste">Tournoi</h1><span class="sync" id="sync" role="status"><i></i>Chargement…</span></div>
+<div class="wrap"><div class="progs" id="progs"></div></div>
+<nav class="sections" aria-label="Sections du tournoi"><div class="wrap" id="nav"><a href="#duel">Duel</a><a href="#classements">Classements</a><a href="#choix">Choix</a><a href="#sons">Sons</a><a href="#reglages">Réglages</a></div></nav>
+<main class="wrap" id="view"><p class="note">Chargement du tournoi…</p></main>
+<p class="vh" aria-live="polite" id="annonce"></p>
+<script src="js/config.js?v=8"></script>
+<script src="js/commun.js?v=8"></script>
+<script src="data/artistes.js?v=8"></script>
+<script src="js/nuage.js?v=8"></script>
+<script src="js/moteur.js?v=8"></script>
+<script src="js/duels.js?v=8"></script>
 </body>
 </html>

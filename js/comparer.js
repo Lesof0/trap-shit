@@ -1,0 +1,121 @@
+/* Trap-Shit : page Comparer. Le classement d'un pote arrive entièrement dans le lien :
+   comparer.html#a=<artiste>&n=<prénom>&r=<id1>.<id2>…  (rien n'est envoyé ni enregistré).
+   On le compare à tes propres classements du même artiste, gardés dans ce navigateur ou dans ton compte. */
+(function () {
+'use strict';
+const A = window.APPRAP, M = A.moteur, esc = A.esc, box = document.getElementById('comparer');
+const SON_OK = /^[a-z0-9-]{1,40}$/;
+let choisi = null; // « idPartie|idJoueur » du classement à comparer
+
+// ---- lecture du lien (tout est vérifié : le lien peut avoir été modifié à la main) ----
+function lire() {
+  const h = location.hash.slice(1);
+  if (!h || h.length > 4000) return {};
+  let q; try { q = new URLSearchParams(h); } catch (e) { return {}; }
+  const un = k => q.getAll(k).length === 1 ? q.get(k) : null;
+  // prénom : sans caractères de contrôle ni d'inversion de sens d'écriture
+  const n = String(un('n') || '').replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, A.MAX_NOM);
+  return { a: un('a') || '', n: n || 'Ton pote', r: String(un('r') || '').split('.').slice(0, 2000) };
+}
+function sonsDuLien(ART, ids) {
+  const vus = new Set(), ok = [];
+  for (const id of ids) if (SON_OK.test(id) && Object.prototype.hasOwnProperty.call(ART.parId, id) && !vus.has(id)) { vus.add(id); ok.push(id); }
+  return ok.length >= 2 && ok.length >= ids.length / 2 ? ok : null;
+}
+
+// ---- calculs ----
+// part des paires de sons rangées dans le même ordre par les deux (sur les sons classés par les deux)
+function accord(o1, o2) {
+  const r2 = new Map(o2.map((id, i) => [id, i])), c = o1.filter(id => r2.has(id));
+  let ok = 0, tot = 0;
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { tot++; if (r2.get(c[i]) < r2.get(c[j])) ok++; }
+  return { pc: tot ? Math.round(ok / tot * 100) : 0, communs: c };
+}
+function lignes(o1, o2, communs) {
+  const p1 = new Map(o1.filter(id => communs.includes(id)).map((id, i) => [id, i + 1]));
+  const p2 = new Map(o2.filter(id => communs.includes(id)).map((id, i) => [id, i + 1]));
+  return communs.map(id => ({ id, a: p1.get(id), b: p2.get(id), e: Math.abs(p1.get(id) - p2.get(id)) }));
+}
+// tes classements de cet artiste : [{ cle, nom, order, done, quand }]
+function mesClassements(ART) {
+  const out = [];
+  A.store.liste().filter(p => p.artiste === ART.id).forEach(p => {
+    M.classements(p, ART).forEach(c => { if (Object.keys(p.choix[c.joueur.id] || {}).length) out.push({ cle: p.id + '|' + c.joueur.id, nom: c.joueur.nom, couleur: c.joueur.couleur, order: c.order, done: c.done, quand: p.maj, partie: p.id }); });
+  });
+  return out.sort((x, y) => y.done - x.done || y.quand - x.quand);
+}
+
+// ---- affichage ----
+const titreSon = (BY, id) => `<b>${esc(BY[id].t)}</b> <span class="sub">${esc(BY[id].c)}</span>`;
+const liste = (BY, o) => `<ol class="tl">${o.map(id => `<li><span>${esc(BY[id].t)}<span class="sub">${esc(BY[id].c)}</span></span></li>`).join('')}</ol>`;
+const date = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+function phrase(pc) {
+  if (pc >= 85) return 'Mêmes goûts, presque au son près.';
+  if (pc >= 70) return 'Vous êtes plutôt d’accord.';
+  if (pc >= 55) return 'Quelques gros débats en vue.';
+  if (pc >= 45) return 'Autant d’accords que de désaccords.';
+  return 'Vous n’écoutez pas le même artiste.';
+}
+function rendre(ART, L) {
+  const BY = ART.parId, nom = L.n, ami = L.r, mien = mesClassements(ART);
+  const tete = `<h1 class="sec">Le top ${esc(ART.nom)} de ${esc(nom)}</h1>
+    <p class="note">Classement reçu par lien (${ami.length} sons). N’importe qui peut fabriquer un lien : rien ne prouve qu’il vient vraiment de ${esc(nom)}.</p>`;
+  const podium = `<div class="podium">${ami.slice(0, 3).map((id, i) => `<div><em>${i + 1}</em><b>${esc(BY[id].t)}</b><span>${esc(BY[id].c)}</span></div>`).join('')}</div>`;
+  if (!mien.length) {
+    box.innerHTML = tete + podium + `<div class="panel" style="margin-top:20px"><h2 class="sec small" style="margin-top:0">Et toi ?</h2>
+      <p class="note" style="margin:0 0 12px">Fais ton propre classement (des duels entre deux sons, tu gardes ton préféré), puis reviens sur ce lien : tu verras à quel point vous êtes d’accord.</p>
+      <button class="btn" data-jouer="1">Faire mon classement ${esc(ART.nom)}</button></div>
+      <h2 class="sec small">Tout le classement de ${esc(nom)}</h2><div class="tops one"><section class="palm" style="--c:var(--ink)">${liste(BY, ami)}</section></div>`;
+    return;
+  }
+  const moi = mien.find(m => m.cle === choisi) || mien[0];
+  choisi = moi.cle;
+  const { pc, communs } = accord(ami, moi.order), L2 = lignes(ami, moi.order, communs);
+  const desaccords = L2.filter(r => r.e > 0).sort((x, y) => y.e - x.e).slice(0, 5);
+  const fort = Math.max(5, Math.round(communs.length * .3));
+  const top5 = L2.filter(r => r.a <= 5 && r.b <= 5).sort((x, y) => x.a + x.b - y.a - y.b);
+  const choix = mien.length > 1 ? `<div class="chips"><span class="note" style="margin:0">Comparer avec :</span>${mien.map(m => `<button class="chip" style="--c:${m.couleur}" data-moi="${esc(m.cle)}" aria-pressed="${m.cle === choisi}">${esc(m.nom)} <span class="sub" style="display:inline;font:600 13px Archivo,sans-serif">${m.done ? '' : 'en cours · '}${date(m.quand)}</span></button>`).join('')}</div>` : '';
+  box.innerHTML = tete + choix + `
+    <div class="duo"><div><span class="sub">Le top de</span><b>${esc(nom)}</b></div><div class="vs" aria-hidden="true">VS</div><div><span class="sub">Le top de</span><b>${esc(moi.nom)}</b></div></div>
+    <p class="score">${pc} %<small>d’accord sur l’ordre des sons. ${phrase(pc)}${moi.done ? '' : ' (ton classement n’est pas fini : résultat provisoire)'}${communs.length < ami.length || communs.length < moi.order.length ? ` Comparé sur les ${communs.length} sons que vous avez classés tous les deux.` : ''}</small></p>
+    ${top5.length ? `<h2 class="sec small">Dans vos deux tops 5</h2><p>${top5.map(r => titreSon(BY, r.id)).join(' · ')}</p>` : ''}
+    <h2 class="sec small">Vos plus gros désaccords</h2>
+    ${desaccords.length ? `<div class="scroll"><table><thead><tr><th scope="col" class="son">Son</th><th scope="col">${esc(nom)}</th><th scope="col">${esc(moi.nom)}</th><th scope="col">Écart</th></tr></thead>
+      <tbody>${desaccords.map(r => `<tr><td class="son">${titreSon(BY, r.id)}</td><td>${r.a}</td><td>${r.b}</td><td><span class="ecart${r.e >= fort ? ' fort' : ''}">${r.e}</span>${r.e >= fort ? '<span class="vh"> (gros désaccord)</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p>Aucun : vous avez exactement le même classement.</p>'}
+    <h2 class="sec small">Les deux classements</h2>
+    <div class="tops"><section class="palm" style="--c:var(--ink)"><header><h3>${esc(nom)}</h3><p class="s">reçu par lien</p></header>${liste(BY, ami)}</section>
+      <section class="palm" style="--c:${moi.couleur}"><header><h3>${esc(moi.nom)}</h3><p class="s">${moi.done ? 'définitif' : 'provisoire'}</p></header>${liste(BY, moi.order)}
+      <div class="actions"><a class="ghost" href="jouer.html?p=${encodeURIComponent(moi.partie)}${moi.done ? '#classements' : ''}">${moi.done ? 'Voir ma partie' : 'Finir mon classement'}</a></div></section></div>`;
+}
+
+function erreur() {
+  document.title = 'Comparer · Trap-Shit';
+  box.innerHTML = `<div class="empty"><h2>Lien incomplet</h2><p>Ce lien de comparaison est abîmé ou ne correspond à aucun artiste du site. Demande à ton pote de te le renvoyer.</p><p style="margin-top:14px"><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
+}
+async function demarrer() {
+  const L = lire(), art = (A.ARTISTES || []).find(x => x.fichier && x.id === L.a);
+  if (!art) return erreur();
+  let ART;
+  try { ART = await A.chargerArtiste(art.id); } catch (e) { console.error(e); return erreur(); }
+  const r = sonsDuLien(ART, L.r);
+  if (!r) return erreur();
+  document.title = `Le top ${ART.nom} de ${L.n} · Trap-Shit`;
+  rendre(ART, { n: L.n, r });
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.moi) { choisi = b.dataset.moi; rendre(ART, { n: L.n, r }); const again = box.querySelector(`[data-moi="${CSS.escape(choisi)}"]`); if (again) again.focus(); }
+    else if (b.dataset.jouer) {
+      const nomJ = A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || 'Moi';
+      const p = A.nouvellePartie(ART.id, [nomJ]);
+      if (!A.store.save(p)) return alert('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
+      location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
+    }
+  };
+}
+addEventListener('hashchange', () => { choisi = null; demarrer(); });
+// les classements du compte arrivent peut-être d'un autre appareil
+addEventListener('apprap-parties', demarrer);
+demarrer();
+if (A.nuage && A.nuage.actif && A.compte()) A.nuage.tirer().then(ok => { if (ok) demarrer(); });
+})();

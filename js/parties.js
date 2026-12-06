@@ -32,7 +32,7 @@ function rendre() {
   }
   if (limite && L.length > limite) html += `<p><a class="linkish" href="mes-classements.html">Tout voir (${L.length} parties)</a></p>`;
   html += `<p class="note">${c ? 'Enregistrées dans ton compte et dans ce navigateur.' : 'Gardées dans ce navigateur.'}
-    <label class="linkish">Importer une sauvegarde (.json)<input type="file" accept=".json,application/json" id="import" hidden></label></p>`;
+    <label class="linkish">Importer une sauvegarde (.json)<input type="file" accept=".json,application/json" id="import" class="vh"></label></p>`;
   box.innerHTML = html;
 }
 
@@ -44,9 +44,8 @@ function depuisFichier(o) {
     const p = A.nouvellePartie(art.id, o.joueurs.map(j => j && j.nom || ''));
     // on garde les identifiants j1, j2… du fichier pour que les choix restent rattachés au bon joueur
     p.joueurs = p.joueurs.map((j, i) => ({ ...j, id: o.joueurs[i] && /^j\d{1,2}$/.test(o.joueurs[i].id) ? o.joueurs[i].id : j.id, nom: j.nom || 'Joueur ' + (i + 1) }));
-    p.cfg = o.cfg && typeof o.cfg === 'object' ? o.cfg : null;
-    p.choix = o.choix && typeof o.choix === 'object' ? o.choix : {};
-    return p;
+    p.cfg = o.cfg; p.choix = o.choix;
+    return A.nettoyer(p); // ne garde que des choix et réglages valides
   }
   if (o && o.app === 'tournoi-huntrill' && o.choix && typeof o.choix === 'object') {
     // ancienne app (un seul fichier HTML) : les choix sont rangés par prénom
@@ -56,7 +55,7 @@ function depuisFichier(o) {
     const p = A.nouvellePartie('huntrill', noms), id = {};
     p.joueurs.forEach((j, i) => { id[noms[i]] = j.id; p.choix[j.id] = o.choix[noms[i]]; });
     p.cfg = { seeding: c.seeding, rseed: c.rseed, verif: c.verif, excluded: c.excluded, present: present.map(n => id[n]).filter(Boolean) };
-    return p;
+    return A.nettoyer(p);
   }
   throw new Error('format');
 }
@@ -73,8 +72,10 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const i = e.target;
   if (i.id !== 'import' || !i.files || !i.files[0]) return;
+  if (i.files[0].size > 1e6) { alert('Ce fichier est trop gros pour être une sauvegarde Trap-Shit.'); i.value = ''; return; }
   i.files[0].text().then(t => {
     const p = depuisFichier(JSON.parse(t));
+    if (!p) throw new Error('format');
     if (!A.store.save(p)) throw new Error('stockage');
     location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
   }).catch(err => alert(err && err.message === 'stockage'

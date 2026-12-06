@@ -28,25 +28,31 @@ function ouvrir(id) {
 function vDlg() {
   const m = st.mode;
   dlg.innerHTML = `<form class="dl" novalidate>
-  <div><h2 id="lancer-titre">Tournoi <b>${esc(st.nom)}</b></h2></div>
+  <h2 id="lancer-titre">Tournoi ${esc(st.nom)}</h2>
   <p class="note dinfo">${esc(st.info)}</p>
-  <div class="modes" role="radiogroup" aria-label="Comment jouer">
-    <button type="button" class="mode${m === 'solo' ? ' on' : ''}" data-mode="solo" role="radio" aria-checked="${m === 'solo'}"><b>Solo</b><span>Ton classement à toi, rien qu’à toi.</span></button>
-    <button type="button" class="mode${m === 'plusieurs' ? ' on' : ''}" data-mode="plusieurs" role="radio" aria-checked="${m === 'plusieurs'}"><b>À plusieurs</b><span>De 2 à 6 : chacun son classement, plus un classement moyen.</span></button>
-  </div>
+  <fieldset class="modes"><legend>Comment jouer ?</legend>
+    <label class="mode"><input type="radio" name="mode" value="solo"${m === 'solo' ? ' checked' : ''}><b>Solo</b><span>Ton classement à toi, rien qu’à toi.</span></label>
+    <label class="mode"><input type="radio" name="mode" value="plusieurs"${m === 'plusieurs' ? ' checked' : ''}><b>À plusieurs</b><span>De 2 à 6 : chacun son classement, plus un classement moyen.</span></label>
+  </fieldset>
   ${m === 'solo' ? `<label class="fld">Ton prénom <span class="sub">facultatif</span><input name="solo" maxlength="${A.MAX_NOM}" value="${esc(st.solo)}" autocomplete="given-name"></label>` : ''}
   ${m === 'plusieurs' ? `<fieldset class="where"><legend>Où jouez-vous ?</legend>
-      <label class="opt"><input type="radio" name="ou" checked> Sur un seul écran <span class="sub">une personne clique pour tous, ou en partage d’écran</span></label>
-      <label class="opt dis"><input type="radio" name="ou" disabled> En ligne, chacun sur son écran <span class="sub">bientôt</span></label></fieldset>
-    <div class="plist">${st.noms.map((n, i) => `<div class="prow" style="--c:${A.COULEURS[i]}"><span class="dot" aria-hidden="true"></span>
-      <input data-nom="${i}" maxlength="${A.MAX_NOM}" placeholder="Joueur ${i + 1}" value="${esc(n)}" aria-label="Prénom du joueur ${i + 1}">
+      <label class="opt"><input type="radio" name="ou" checked> Sur un seul écran <span class="sub">une personne touche pour tout le monde, ou en partage d’écran</span></label>
+      <label class="opt"><input type="radio" name="ou" disabled> En ligne, chacun sur son écran <span class="sub">bientôt</span></label></fieldset>
+    <div class="plist">${st.noms.map((n, i) => `<div class="prow" style="--c:${A.COULEURS[i]}"><label for="nom-${i}"><span class="dot" aria-hidden="true"></span>Joueur ${i + 1}</label>
+      <input id="nom-${i}" data-nom="${i}" maxlength="${A.MAX_NOM}" value="${esc(n)}" autocomplete="off" aria-describedby="err">
       ${st.noms.length > 2 ? `<button type="button" class="ghost x" data-rm="${i}" aria-label="Retirer le joueur ${i + 1}">✕</button>` : ''}</div>`).join('')}</div>
     ${st.noms.length < A.MAX_JOUEURS ? '<div><button type="button" class="ghost" data-add="1">+ Ajouter un joueur</button></div>' : ''}` : ''}
   <p class="err" id="err" role="alert"></p>
   <div class="dact"><button type="button" class="ghost" data-close="1">Annuler</button><button type="submit" class="primary"${m ? '' : ' disabled'}>Lancer la partie</button></div>
   </form>`;
 }
-const erreur = t => { const e = dlg.querySelector('#err'); if (e) e.textContent = t; };
+// message d'erreur ; « champs » : les cases fautives (marquées et la première reçoit le focus)
+function erreur(t, champs) {
+  const e = dlg.querySelector('#err'); if (e) e.textContent = t;
+  dlg.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  (champs || []).forEach(x => x.setAttribute('aria-invalid', 'true'));
+  if (champs && champs[0]) champs[0].focus();
+}
 function lancer() {
   let noms;
   if (st.mode === 'solo') {
@@ -55,9 +61,12 @@ function lancer() {
     if (n) A.local.set('apprap-prenom', n);
   } else if (st.mode === 'plusieurs') {
     noms = st.noms.map(s => s.trim());
-    if (noms.some(n => !n)) return erreur('Écris le prénom de chaque joueur, ou retire la ligne vide.');
+    const champ = i => dlg.querySelector(`[data-nom="${i}"]`);
+    const vides = noms.map((n, i) => n ? null : champ(i)).filter(Boolean);
+    if (vides.length) return erreur('Écris le prénom de chaque joueur, ou retire la ligne vide.', vides);
     const bas = noms.map(n => n.toLocaleLowerCase('fr'));
-    if (new Set(bas).size !== bas.length) return erreur('Deux joueurs ont le même prénom : ajoute une initiale pour les distinguer.');
+    const doubles = bas.map((n, i) => bas.indexOf(n) !== i ? champ(i) : null).filter(Boolean);
+    if (doubles.length) return erreur('Deux joueurs ont le même prénom : ajoute une initiale pour les distinguer.', doubles);
   } else return;
   const p = A.nouvellePartie(st.artiste, noms);
   if (!A.store.save(p)) return erreur('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
@@ -69,19 +78,21 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.art) ouvrir(b.dataset.art);
-  else if (b.dataset.mode) {
-    st.mode = b.dataset.mode; vDlg();
-    const f = dlg.querySelector(st.mode === 'solo' ? 'input[name=solo]' : 'input[data-nom]'); if (f) f.focus();
-  }
   else if (b.dataset.add) { st.noms.push(''); vDlg(); const l = dlg.querySelectorAll('input[data-nom]'); l[l.length - 1].focus(); }
-  else if (b.dataset.rm) { st.noms.splice(+b.dataset.rm, 1); vDlg(); }
+  else if (b.dataset.rm) { const i = +b.dataset.rm; st.noms.splice(i, 1); vDlg(); const l = dlg.querySelectorAll('input[data-nom]'); l[Math.min(i, l.length - 1)].focus(); }
   else if (b.dataset.close) dlg.close();
 });
 dlg.addEventListener('input', e => {
   const i = e.target;
   if (i.dataset.nom) st.noms[+i.dataset.nom] = i.value;
   else if (i.name === 'solo') st.solo = i.value;
-  erreur('');
+  if (i.getAttribute('aria-invalid')) erreur('');
+});
+dlg.addEventListener('change', e => {
+  const i = e.target;
+  if (i.name !== 'mode') return;
+  st.mode = i.value; vDlg();
+  dlg.querySelector(`input[name=mode][value="${st.mode}"]`).focus();
 });
 dlg.addEventListener('submit', e => { e.preventDefault(); lancer(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // clic sur le fond : fermer

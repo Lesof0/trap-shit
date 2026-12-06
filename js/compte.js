@@ -1,7 +1,10 @@
 /* Trap-Shit : page Compte (connexion, création de compte, mot de passe oublié, déconnexion) */
 (function () {
 'use strict';
+// pas de page Compte dans un cadre d'un autre site (clic piégé)
+if (window.top !== window.self) window.top.location = window.self.location.href;
 const A = window.APPRAP, esc = A.esc, N = A.nuage, box = document.getElementById('compte');
+const annoncer = t => { const el = document.getElementById('annonce'); if (el) { el.textContent = ''; setTimeout(() => { el.textContent = t; }, 50); } };
 const q = new URLSearchParams(location.search);
 // retour après connexion : seulement une page de ce site
 const retour = /^(index|jouer|mes-classements)\.html(\?p=[a-z0-9-]{1,40})?$/.test(q.get('retour') || '') ? q.get('retour') : 'mes-classements.html';
@@ -16,7 +19,7 @@ function rendre() {
   const c = A.compte(), nb = A.store.liste().filter(p => p.compte === null).length;
   let h;
   if (!N.actif) h = `<h1>Mon <b>compte</b></h1><div class="panel"><p style="margin:0">Les comptes arrivent bientôt. En attendant, tes parties sont gardées dans ce navigateur.</p></div>`;
-  else if (vue === 'recup' && c) h = `<h1>Nouveau <b>mot de passe</b></h1>
+  else if (vue === 'recup' && c && N.recupVue) h = `<h1>Nouveau <b>mot de passe</b></h1>
     <form class="panel dl" data-f="recup" novalidate><label class="fld">Nouveau mot de passe<input name="mdp" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label>
     <p class="err" role="alert"></p><div><button class="primary" type="submit">Enregistrer</button></div></form>`;
   else if (vue === 'recup') h = `<h1>Nouveau <b>mot de passe</b></h1><div class="panel"><p style="margin:0">Ouverture du lien… Si rien ne se passe, le lien a peut-être expiré : <a class="linkish" href="compte.html" data-vue="oubli">redemande un e-mail</a>.</p></div>`;
@@ -29,7 +32,7 @@ function rendre() {
     <p class="err" role="alert"></p>
     <div><button class="${c.pseudo ? 'ghost' : 'primary'}" type="submit">${c.pseudo ? 'Changer de pseudo' : 'Enregistrer mon pseudo'}</button></div>
     <p class="note" style="margin:0">E-mail du compte : ${esc(c.email)} (visible seulement par toi).</p></form>
-    ${info ? `<p class="note">${esc(info)}</p>` : ''}`;
+    <p class="info">${esc(info)}</p>`;
   else if (vue === 'attente') h = `<h1>Vérifie tes <b>e-mails</b></h1><div class="panel"><p style="margin:0 0 10px">${esc(info)}</p>
     <p class="note" style="margin:0">Pas reçu ? Regarde dans les spams, ou <a class="linkish" href="compte.html" data-vue="inscription">recommence</a>.</p></div>`;
   else if (vue === 'oubli') h = `<h1>Mot de passe <b>oublié</b></h1>
@@ -38,7 +41,7 @@ function rendre() {
     <p class="err" role="alert"></p><div class="row" style="margin:0"><button class="primary" type="submit">Envoyer le lien</button><button class="ghost" type="button" data-vue="connexion">Retour</button></div></form>`;
   else h = `<h1>${vue === 'inscription' ? 'Créer un <b>compte</b>' : 'Se <b>connecter</b>'}</h1>
     <p class="note">${nb ? `Les ${nb} partie${nb > 1 ? 's' : ''} jouée${nb > 1 ? 's' : ''} sur ce navigateur ${nb > 1 ? 'seront ajoutées' : 'sera ajoutée'} à ton compte.` : 'Garde tes classements et retrouve-les sur tous tes appareils.'} Tu peux aussi jouer sans compte.</p>
-    <div class="seg tabs" role="tablist"><button type="button" role="tab" data-vue="connexion" class="${vue === 'connexion' ? 'on' : ''}" aria-selected="${vue === 'connexion'}">J’ai un compte</button><button type="button" role="tab" data-vue="inscription" class="${vue === 'inscription' ? 'on' : ''}" aria-selected="${vue === 'inscription'}">Créer un compte</button></div>
+    <div class="bascule" role="group" aria-label="Type de formulaire"><button type="button" data-vue="connexion" aria-pressed="${vue === 'connexion'}">J’ai un compte</button><button type="button" data-vue="inscription" aria-pressed="${vue === 'inscription'}">Créer un compte</button></div>
     <form class="panel dl" data-f="${vue}" novalidate>${champs(vue === 'inscription' ? 'new-password' : 'current-password', vue === 'inscription')}
     ${vue === 'inscription' ? '<p class="note" style="margin:-8px 0 0">8 caractères minimum.</p>' : ''}
     <p class="err" role="alert"></p>
@@ -46,7 +49,12 @@ function rendre() {
   box.innerHTML = h;
   const f = box.querySelector('input'); if (f && vue !== 'connexion' && vue !== 'inscription') f.focus();
 }
-const erreur = (f, t) => { const e = f.querySelector('.err'); if (e) e.textContent = t; };
+// message d'erreur sous le formulaire ; « champ » : la case fautive, marquée et qui reçoit le focus
+function erreur(f, t, champ) {
+  const e = f.querySelector('.err'); if (e) e.textContent = t;
+  f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  if (champ) { champ.setAttribute('aria-invalid', 'true'); champ.focus(); }
+}
 // attendre la fin de la récupération des parties après connexion, puis repartir
 const apresConnexion = () => new Promise(ok => { const t = setTimeout(ok, 6000); addEventListener('apprap-parties', () => { clearTimeout(t); ok(); }, { once: true }); });
 
@@ -55,11 +63,11 @@ box.addEventListener('submit', async e => {
   const f = e.target, typ = f.dataset.f, email = (f.email && f.email.value.trim()) || '', mdp = (f.mdp && f.mdp.value) || '';
   if (occupe) return;
   let pseudo = '';
-  if (f.pseudo) { const v = A.verifierPseudo(f.pseudo.value); if (v.erreur) return erreur(f, v.erreur); pseudo = v.pseudo; }
-  if (typ === 'pseudo' && pseudo === (A.compte() || {}).pseudo) return erreur(f, 'C’est déjà ton pseudo.');
-  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erreur(f, 'Écris une adresse e-mail valide.');
-  if (f.mdp && mdp.length < 8 && typ !== 'connexion') return erreur(f, 'Le mot de passe doit faire au moins 8 caractères.');
-  if (f.mdp && !mdp) return erreur(f, 'Écris ton mot de passe.');
+  if (f.pseudo) { const v = A.verifierPseudo(f.pseudo.value); if (v.erreur) return erreur(f, v.erreur, f.pseudo); pseudo = v.pseudo; }
+  if (typ === 'pseudo' && pseudo === (A.compte() || {}).pseudo) return erreur(f, 'C’est déjà ton pseudo.', f.pseudo);
+  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erreur(f, 'Écris une adresse e-mail valide.', f.email);
+  if (f.mdp && mdp.length < 8 && typ !== 'connexion') return erreur(f, 'Le mot de passe doit faire au moins 8 caractères.', f.mdp);
+  if (f.mdp && !mdp) return erreur(f, 'Écris ton mot de passe.', f.mdp);
   occupe = true;
   const btn = f.querySelector('[type=submit]'), txt = btn.textContent; btn.disabled = true; btn.textContent = 'Un instant…';
   let r;
@@ -83,17 +91,19 @@ box.addEventListener('submit', async e => {
   occupe = false;
   if (r && r.erreur) { btn.disabled = false; btn.textContent = txt; return erreur(f, r.erreur); }
   rendre();
+  if (info) annoncer(info);
+  const h = box.querySelector('h1'); if (h && vue === 'attente') { h.tabIndex = -1; h.focus(); }
 });
 box.addEventListener('click', async e => {
   const b = e.target.closest('[data-vue],[data-sortir]');
   if (!b) return;
   e.preventDefault();
-  if (b.dataset.vue) { vue = b.dataset.vue; info = ''; rendre(); return; }
+  if (b.dataset.vue) { vue = b.dataset.vue; info = ''; rendre(); const m = box.querySelector(`[data-vue="${vue}"][aria-pressed]`) || box.querySelector('input'); if (m) m.focus(); return; }
   const n = N.enAttente();
   if (n && !confirm(`${n} partie${n > 1 ? 's n’ont' : ' n’a'} pas encore pu être envoyée${n > 1 ? 's' : ''} au compte (pas de connexion ?). En te déconnectant, ${n > 1 ? 'elles seront perdues' : 'elle sera perdue'}. Continuer ?`)) return;
   b.disabled = true;
   await N.deconnecter();
-  vue = 'connexion'; info = ''; rendre();
+  vue = 'connexion'; info = ''; rendre(); annoncer('Tu es déconnecté.');
 });
 addEventListener('apprap-compte', () => { if (vue !== 'recup') { if (vue === 'attente') vue = 'compte'; } rendre(); });
 addEventListener('apprap-recup', () => { vue = 'recup'; rendre(); });

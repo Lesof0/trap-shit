@@ -4,7 +4,10 @@
 window.APPRAP = (function () {
 'use strict';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COULEURS = ['#ff7a45', '#3cc8ff', '#ffd23f', '#b98cff', '#4ade80', '#ff6fb5'];
+// une couleur par joueur, lisible sur fond blanc (texte blanc dessus)
+const COULEURS = ['#0050ff', '#e4002b', '#00843d', '#b84d00', '#7a2ee0', '#c4006a'];
+// couleurs de la première version du site : remplacées à la lecture par celles de la même place
+const ANCIENNES = ['#ff7a45', '#3cc8ff', '#ffd23f', '#b98cff', '#4ade80', '#ff6fb5'];
 const MAX_JOUEURS = 6, MAX_NOM = 20;
 
 const local = {
@@ -15,21 +18,43 @@ const local = {
 
 // ---- parties ----
 // Une partie : { id, artiste, joueurs:[{id:'j1', nom, couleur}], cfg, choix:{j1:{'a|b':[gagnant, horodatage]}}, creee, maj, resume }
-const ID_OK = /^[a-z0-9-]{1,40}$/;
+const ID_OK = /^[a-z0-9-]{1,40}$/, PAIRE_OK = /^([a-z0-9-]{1,40})\|([a-z0-9-]{1,40})$/, MAX_CHOIX = 5000;
+// choix d'un joueur : seulement des paires de sons valides → [gagnant, horodatage]
+function choixPropres(m) {
+  const o = {};
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return o;
+  let n = 0;
+  for (const k of Object.keys(m)) {
+    const r = PAIRE_OK.exec(k), v = m[k], w = Array.isArray(v) ? v[0] : v;
+    if (!r || (w !== r[1] && w !== r[2])) continue;
+    o[k] = [w, Array.isArray(v) && Number.isFinite(+v[1]) ? +v[1] : 0];
+    if (++n >= MAX_CHOIX) break;
+  }
+  return o;
+}
+// réglages : seulement les clés connues (le reste est vérifié au chargement de l'artiste, js/moteur.js)
+function cfgPropre(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const liste = (v, re, max) => Array.isArray(v) ? v.filter(x => typeof x === 'string' && re.test(x)).slice(0, max) : undefined;
+  return { seeding: c.seeding === 'random' ? 'random' : 'pop', rseed: Number.isFinite(c.rseed) ? c.rseed : 1, verif: c.verif !== false,
+    excluded: liste(c.excluded, ID_OK, 2000), present: liste(c.present, /^j\d{1,2}$/, MAX_JOUEURS) };
+}
 function nettoyer(p) {
   if (!p || typeof p !== 'object' || !ID_OK.test(p.id || '') || typeof p.artiste !== 'string' || !Array.isArray(p.joueurs)) return null;
   const vus = new Set(), joueurs = [];
   p.joueurs.slice(0, MAX_JOUEURS).forEach((j, i) => {
     if (!j || !/^j\d{1,2}$/.test(j.id) || vus.has(j.id)) return;
     vus.add(j.id);
+    const vieille = ANCIENNES.indexOf(String(j.couleur).toLowerCase());
     joueurs.push({ id: j.id, nom: String(j.nom || '').trim().slice(0, MAX_NOM) || 'Joueur ' + (i + 1),
-      couleur: /^#[0-9a-f]{6}$/i.test(j.couleur) ? j.couleur : COULEURS[i % COULEURS.length] });
+      couleur: vieille >= 0 ? COULEURS[vieille] : /^#[0-9a-f]{6}$/i.test(j.couleur) ? j.couleur : COULEURS[i % COULEURS.length] });
   });
   if (!joueurs.length) return null;
   const r = p.resume && typeof p.resume === 'object' ? p.resume : {};
-  return { v: 1, id: p.id, artiste: p.artiste, joueurs,
-    cfg: p.cfg && typeof p.cfg === 'object' ? p.cfg : null,
-    choix: p.choix && typeof p.choix === 'object' ? p.choix : {},
+  const choix = {}, ch = p.choix && typeof p.choix === 'object' ? p.choix : {};
+  joueurs.forEach(j => { if (Object.prototype.hasOwnProperty.call(ch, j.id)) choix[j.id] = choixPropres(ch[j.id]); });
+  return { v: 1, id: p.id, artiste: ID_OK.test(p.artiste) ? p.artiste : '', joueurs,
+    cfg: cfgPropre(p.cfg), choix,
     creee: +p.creee || Date.now(), maj: +p.maj || +p.creee || Date.now(), rev: +p.rev || 0,
     compte: typeof p.compte === 'string' && /^[0-9a-f-]{36}$/i.test(p.compte) ? p.compte : null,
     resume: { choix: +r.choix || 0, fini: !!r.fini } };
@@ -84,11 +109,17 @@ const store = {
 const DONNEES = {}, attente = {};
 function ajouterArtiste(def) {
   const yt = def.youtube || {};
-  const sons = def.sons.map(r => Array.isArray(r)
-    ? { id: r[0], t: r[1], c: r[2], k: r[3], p: r[4], d: String(r[5] || ''), am: r[6] || '', yt: r[7] || yt[r[0]] || '' }
-    : { am: '', d: '', ...r, yt: r.yt || yt[r.id] || '' });
-  const parId = {};
-  sons.forEach(s => { if (parId[s.id]) console.warn('Trap-Shit : id de son en double', s.id); parId[s.id] = s; });
+  const brut = def.sons.map(r => Array.isArray(r)
+    ? { id: r[0], t: r[1], c: r[2], k: r[3], p: r[4], d: r[5], am: r[6], yt: r[7] || yt[r[0]] }
+    : { ...r, yt: r.yt || yt[r.id] });
+  // les liens et identifiants vont dans des attributs HTML : on ne garde que des formats sûrs
+  const parId = Object.create(null), sons = [];
+  brut.forEach(s => {
+    if (!s || !ID_OK.test(s.id) || parId[s.id]) return console.warn('Trap-Shit : son ignoré (id absent, invalide ou en double)', s && s.id);
+    const o = { id: s.id, t: String(s.t || s.id), c: String(s.c || ''), k: String(s.k || ''), p: String(s.p || ''), d: String(s.d || ''),
+      am: /^[\w%.-]+\/\d+(\?i=\d+)?$/.test(s.am || '') ? s.am : '', yt: /^[\w-]{11}$/.test(s.yt || '') ? s.yt : '' };
+    parId[o.id] = o; sons.push(o);
+  });
   DONNEES[def.id] = { ...def, sons, parId, types: def.types || {},
     popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]) };
 }
@@ -105,9 +136,14 @@ function chargerArtiste(id) {
   }));
 }
 // Nombre de duels attendu pour n sons : tri fusion (~ n·log2(n) − 1,25n) + vérification finale (~ 1 par son)
+// lien « Comparer avec un pote » : tout est dans le lien (#…), rien n'est envoyé à un serveur
+function lienComparer(artiste, nom, ordre) {
+  const q = new URLSearchParams({ a: artiste, n: String(nom || '').slice(0, MAX_NOM), r: ordre.join('.') });
+  return new URL('comparer.html', location.href).href + '#' + q.toString();
+}
 const estimation = (n, verif = true) => n < 2 ? 0 : Math.max(1, Math.round(n * Math.log2(n) - 1.25 * n + (verif ? n * 1.05 : 0)));
 
-const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, ARTISTES: [],
+const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, lienComparer, ARTISTES: [],
   apresSauvegarde: null };
 return api;
 })();
