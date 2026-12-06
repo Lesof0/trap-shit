@@ -106,7 +106,7 @@ function mediaH(id) {
     const am = s.am && (src === 'am' || !s.yt);
     const lecteur = am
       ? `<iframe class="amf" title="Apple Music : ${t}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="${AM_ALLOW}" sandbox="${AM_SANDBOX}"></iframe>`
-      : `<div class="vid"><iframe title="YouTube : ${t}" src="https://www.youtube-nocookie.com/embed/${esc(s.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+      : `<div class="vid"><iframe title="YouTube : ${t}" src="https://www.youtube.com/embed/${esc(s.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
     return lecteur + `<button class="fermer" data-play="${esc(id)}" aria-label="Arrêter ${t}">■ Arrêter</button>`;
   }
   if (!s.yt && !s.am) return `<div class="vignette sans"><a href="${links(s).youtube}"${TGT}>Chercher sur YouTube</a></div>`;
