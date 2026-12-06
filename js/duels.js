@@ -97,27 +97,31 @@ function links(s) {
 }
 const SVC = { apple: 'Apple Music', youtube: 'YouTube', spotify: 'Spotify', deezer: 'Deezer' };
 const TGT = ' target="_blank" rel="noopener"';
-// un coin de l'affiche ; si « votant » est donné, tout le coin est le bouton de vote
+// le lecteur de chaque son est dans sa carte : une vignette, remplacée par la vidéo quand on l'écoute
+const AM_ALLOW = 'autoplay *; encrypted-media *; clipboard-write';
+const AM_SANDBOX = 'allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation';
+function mediaH(id) {
+  const s = BY[id], t = esc(s.t);
+  if (playing === id) {
+    const am = s.am && (src === 'am' || !s.yt);
+    const lecteur = am
+      ? `<iframe class="amf" title="Apple Music : ${t}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="${AM_ALLOW}" sandbox="${AM_SANDBOX}"></iframe>`
+      : `<div class="vid"><iframe title="YouTube : ${t}" src="https://www.youtube-nocookie.com/embed/${esc(s.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+    return lecteur + `<button class="fermer" data-play="${esc(id)}" aria-label="Arrêter ${t}">■ Arrêter</button>`;
+  }
+  if (!s.yt && !s.am) return `<div class="vignette sans"><a href="${links(s).youtube}"${TGT}>Chercher sur YouTube</a></div>`;
+  return `<button class="vignette${s.yt ? '' : ' sans'}" data-play="${esc(id)}" aria-label="Écouter ${t}">${s.yt ? `<img src="https://i.ytimg.com/vi/${esc(s.yt)}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy" decoding="async">` : '<span class="src">Apple Music</span>'}<span class="pl" aria-hidden="true">▶</span></button>`;
+}
+// une carte du duel ; « votant » : le joueur qui vote en touchant « Je garde » (sinon, vote dans les pupitres)
 function coin(id, cote, votant) {
   const s = BY[id], L = links(s);
-  const inner = `<h2>${esc(s.t)}</h2><div class="cred">${esc(s.c)}<span class="tag">${esc(KIND[s.k] || '')}</span></div><div class="meta">${esc(s.p)} · ${esc(s.d.slice(0, 4))}</div>`;
-  const pick = votant
-    ? `<button class="pick" data-vote="${votant}|${id}" aria-keyshortcuts="${cote ? 'ArrowRight 2' : 'ArrowLeft 1'}">${inner}<span class="cta">Je garde celui-là<kbd aria-hidden="true">${cote ? '→' : '←'}</kbd></span></button>`
-    : `<div class="pick">${inner}</div>`;
-  return `<div class="coin">${pick}<div class="ecoute"><button class="lire" data-play="${id}" aria-pressed="${playing === id}" aria-label="Écouter ${esc(s.t)}">▶ Écouter</button>
-    <span class="alt">${Object.keys(SVC).map(k => `<a href="${L[k]}"${TGT}>${SVC[k]}</a>`).join(' · ')}</span></div></div>`;
-}
-// le lecteur ne doit pas être rechargé quand on vote
-function screenH() {
-  const s = playing && BY[playing];
-  if (!s) return '';
-  const hd = `<div class="scr-hd"><b>En écoute : ${esc(s.t)}</b><div class="seg">${[['yt', 'YouTube'], ['am', 'Apple Music']].map(([k, l]) => `<button data-src="${k}" aria-pressed="${src === k}">${l}</button>`).join('')}<button data-stop="1" aria-label="Fermer le lecteur">✕</button></div></div>`;
-  let body;
-  if (src === 'am' && s.am) body = `<iframe class="amf" title="Apple Music : ${esc(s.t)}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="autoplay *; encrypted-media *; clipboard-write" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"></iframe><p class="pad">Connecte-toi à Apple Music dans le lecteur pour avoir le son en entier (sinon un extrait de 30 s).</p>`;
-  else if (s.yt) body = `<div class="vid"><iframe title="YouTube : ${esc(s.t)}" src="https://www.youtube-nocookie.com/embed/${esc(s.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${src === 'am' ? '<p class="pad">Pas de lien Apple Music pour ce son : lecture YouTube.</p>' : ''}`;
-  else if (s.am) body = `<iframe class="amf" title="Apple Music : ${esc(s.t)}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="autoplay *; encrypted-media *"></iframe><p class="pad">Pas de vidéo YouTube pour ce son : lecteur Apple Music.</p>`;
-  else body = `<p class="pad">Pas de lecteur pour ce son. <a href="${links(s).youtube}"${TGT}>Le chercher sur YouTube</a></p>`;
-  return hd + body;
+  return `<article class="coin${playing === id ? ' joue' : ''}" aria-labelledby="t-${esc(id)}">
+    <div class="media" data-media="${esc(id)}" data-etat="${playing === id ? 'on' : 'off'}">${mediaH(id)}</div>
+    <div class="info"><h2 id="t-${esc(id)}">${esc(s.t)}</h2><p class="cred">${esc(s.c)}${KIND[s.k] ? `<span class="tag">${esc(KIND[s.k])}</span>` : ''}</p>
+      <p class="meta">${esc(s.p)} · ${esc(s.d.slice(0, 4))}</p>
+      <details class="ailleurs"><summary>Écouter ailleurs</summary><p>${Object.keys(SVC).map(k => `<a href="${L[k]}"${TGT}>${SVC[k]}</a>`).join('')}</p></details></div>
+    ${votant ? `<button class="garde" data-vote="${votant}|${esc(id)}" aria-keyshortcuts="${cote ? 'ArrowRight 2' : 'ArrowLeft 1'}" aria-label="Je garde ${esc(s.t)}">Je garde celui-là<kbd aria-hidden="true">${cote ? '→' : '←'}</kbd></button>` : ''}
+  </article>`;
 }
 function roundH(T) {
   const m = T.cur, vf = m.who.filter(p => T.st[p].phase === 'verif'), names = l => l.map(nm).join(', ');
@@ -152,11 +156,11 @@ function vDuel(T) {
   if (!m) return vFin(T);
   const [a, b] = m.pair, votant = votantUnique(T);
   const warn = FILE ? `<div class="warn">Le lecteur vidéo ne marche pas quand le fichier est ouvert directement (YouTube affiche « erreur 153 »). En local, lance <code>python -m http.server 8000</code> dans le dossier du site, puis ouvre <code>http://localhost:8000</code>.</div>` : '';
-  const tools = `<div class="tools"><button class="ghost" data-undo="1"><span aria-hidden="true">↶</span> Annuler le dernier choix</button><button class="ghost" data-shuffle="1"${T.left < 2 ? ' disabled' : ''}>Autre duel au hasard</button>
-    <label class="opt"><input type="checkbox" name="rand" ${rand ? 'checked' : ''}>Toujours au hasard</label></div>
+  const tools = `<div class="tools"><button class="lien" data-undo="1"><span aria-hidden="true">↶</span> Annuler le dernier choix</button><button class="lien" data-shuffle="1"${T.left < 2 ? ' disabled' : ''}>Autre duel au hasard</button>
+    <label class="coche"><input type="checkbox" name="rand" ${rand ? 'checked' : ''}>Toujours au hasard</label></div>
     <p class="note">${SOLO ? '' : 'Le duel suivant arrive quand tous les concernés ont choisi. '}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
   return roundH(T) + warn + `<section class="ring${votant ? ' vote' : ''}" aria-label="Duel">${coin(a, 0, votant)}<div class="vs" aria-hidden="true">VS</div>${coin(b, 1, votant)}</section>`
-    + (votant ? '' : juryH(T)) + `<section class="screen" id="screen" aria-label="Lecteur"${playing ? '' : ' hidden'}>${screenH()}</section>` + tools;
+    + (votant ? '' : juryH(T)) + tools;
 }
 function vFin(T) {
   const compteCta = N.actif && !A.compte() ? `<div class="warn">Pour l’instant, ${SOLO ? 'ton classement est gardé' : 'ces classements sont gardés'} seulement dans ce navigateur. <a class="linkish" href="compte.html?nouveau=1&amp;retour=${encodeURIComponent('jouer.html?p=' + partie.id)}">Crée un compte</a> pour ne pas ${SOLO ? 'le' : 'les'} perdre.</div>` : '';
@@ -251,14 +255,18 @@ function render(T) {
   view.innerHTML = V(T);
   if (nouveau) {
     annoncer('Nouveau duel : ' + BY[T.cur.pair[0]].t + ' contre ' + BY[T.cur.pair[1]].t);
-    if (avaitFocus) (view.querySelector('.pick[data-vote]') || view.querySelector('#round')).focus({ preventScroll: true });
+    if (avaitFocus) (view.querySelector('.garde') || view.querySelector('#round')).focus({ preventScroll: true });
   } else if (r === 'duel' && !T.cur && avaitFocus) { const h = view.querySelector('.done h2'); if (h) { h.tabIndex = -1; h.focus(); } }
   return T;
 }
-function refreshScreen() {
-  const el = document.getElementById('screen'); if (!el) return;
-  el.innerHTML = screenH(); el.hidden = !playing;
-  document.querySelectorAll('.lire').forEach(b => b.setAttribute('aria-pressed', b.dataset.play === playing));
+// ne recharge que la carte qui change : la vidéo en cours n'est pas coupée
+function majLecteurs() {
+  view.querySelectorAll('.media[data-media]').forEach(el => {
+    const id = el.dataset.media, etat = playing === id ? 'on' : 'off';
+    el.closest('.coin').classList.toggle('joue', etat === 'on');
+    if (el.dataset.etat === etat) return;
+    el.dataset.etat = etat; el.innerHTML = mediaH(id);
+  });
 }
 function voter(p, s) {
   const T0 = compute(); if (!T0.cur || !IDS.includes(p)) return;
@@ -280,9 +288,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.vote) { const [p, s] = d.vote.split('|'); voter(p, s); }
-  else if (d.play) { playing = playing === d.play ? null : d.play; refreshScreen(); const el = document.getElementById('screen'); if (el && playing) el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-  else if (d.stop) { playing = null; refreshScreen(); }
-  else if (d.src) { src = d.src; local.set('apprap-src', src); refreshScreen(); }
+  else if (d.play) {
+    const id = d.play; playing = playing === id ? null : id; majLecteurs();
+    const f = view.querySelector(`.media[data-media="${CSS.escape(id)}"] button`); if (f) f.focus({ preventScroll: true });
+  }
   else if (d.shuffle) { const ks = compute().keys.filter(k => k !== curKey); if (ks.length) { curKey = ks[Math.floor(Math.random() * ks.length)]; render(); } }
   else if (d.who) { who = d.who; render(); }
   else if (d.partager) partager(d.partager);
@@ -343,7 +352,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || route() !== 'duel' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   const cote = { ArrowLeft: 0, 1: 0, ArrowRight: 1, 2: 1 }[e.key];
   if (cote === undefined) return;
-  const btn = view.querySelectorAll('.pick[data-vote]')[cote];
+  const btn = view.querySelectorAll('.garde')[cote];
   if (btn) { e.preventDefault(); const [p, s] = btn.dataset.vote.split('|'); voter(p, s); }
 });
 addEventListener('hashchange', () => { draft = null; render(); });
