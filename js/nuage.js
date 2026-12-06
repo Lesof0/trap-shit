@@ -91,7 +91,8 @@ async function envoyer() {
   if (!parties.length) { local.set(A_ENVOYER, []); return etat('ok'); }
   etat('envoi');
   const { error } = await cl.from('parties').upsert(parties.map(versLigne));
-  if (error) { console.error(error); return etat('erreur'); }
+  // compte plein : 50 parties au plus (règle de la base, supabase/schema.sql)
+  if (error) { console.error(error); return etat(/quota/.test(error.message || '') ? 'quota' : 'erreur'); }
   // on ne retire que ce qui n'a pas changé pendant l'envoi
   const envoye = Object.fromEntries(parties.map(p => [p.id, p.rev]));
   const reste = liste(A_ENVOYER).filter(id => { const p = A.store.brut(id); return p && p.compte === c.id && envoye[id] !== p.rev; });

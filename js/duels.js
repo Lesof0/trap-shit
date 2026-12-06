@@ -68,6 +68,7 @@ function majSync() {
   else if (N.actif && c && partie.compte === c.id) {
     if (e === 'ok') { t = 'Enregistré dans ton compte'; cls = 'ok'; }
     else if (e === 'erreur') { t = 'Pas encore envoyé au compte, gardé ici'; cls = 'wait'; }
+    else if (e === 'quota') { t = 'Compte plein (50 parties max) : supprime une ancienne partie. Celle-ci reste gardée ici'; cls = 'ko'; }
     else { t = 'Envoi au compte…'; cls = 'ok'; }
   } else { t = 'Sauvegardé dans ce navigateur'; cls = 'ok'; }
   el.className = 'sync ' + cls; el.lastChild.textContent = t;
