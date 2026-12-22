@@ -1,0 +1,31 @@
+# Supabase met en pause les projets gratuits qui servent trop peu pendant une semaine.
+# Ce robot interroge la base chaque jour pour l'éviter. Il ne lit et ne modifie aucune donnée :
+# la clé est la clé publique du site, et la base lui répond « accès refusé » (401), ce qui suffit à montrer qu'elle tourne.
+# S'il échoue, GitHub envoie un e-mail : la base est probablement en pause (tableau de bord Supabase, « Resume project »).
+name: Réveil de la base
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/reveil-supabase.yml']
+permissions:
+  contents: read
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interroger la base
+        run: |
+          url=https://mxyfvckijrtxtehuddvq.supabase.co
+          cle=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' js/config.js | tail -1)
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -m 20 -o rep.json -w '%{http_code}' -H "apikey: $cle" "$url/rest/v1/parties?select=id&limit=1" || true)
+            echo "Essai $i : HTTP $code"
+            # 42501 = refus donné par la base elle-même : elle est bien réveillée
+            if [ "$code" = 200 ] || grep -q 42501 rep.json 2>/dev/null; then ok=1; fi
+            sleep 5
+          done
+          [ -n "$ok" ] || { echo "::error::La base ne répond pas : elle est peut-être en pause."; exit 1; }
