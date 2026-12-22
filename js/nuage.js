@@ -51,6 +51,10 @@ function client() {
     document.head.appendChild(s);
   }));
 }
+// session encore enregistrée ici alors que Supabase ne répond pas (panne, projet en pause) : on reste connecté.
+// Une session vraiment refusée est effacée par Supabase lui-même.
+const CLE_SESSION = actif ? 'sb-' + new URL(C.supabaseUrl).hostname.split('.')[0] + '-auth-token' : '';
+const sessionGardee = () => { const s = CLE_SESSION && local.get(CLE_SESSION, null); return s && s.user && typeof s.user.id === 'string' ? s.user : null; };
 function surChangement(ev, session) {
   const u = session && session.user;
   if (ev === 'PASSWORD_RECOVERY') { recupVue = true; emettre('apprap-recup'); }
@@ -58,6 +62,8 @@ function surChangement(ev, session) {
     const nouveau = (A.compte() || {}).id !== u.id;
     setCompte(u);
     if (nouveau || ev === 'SIGNED_IN') rattacher();
+  } else if (ev === 'INITIAL_SESSION' && sessionGardee()) {
+    setCompte(sessionGardee()); etat('erreur'); emettre('apprap-parties');
   } else if (ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION') {
     if (A.compte()) setCompte(null);
     etat('local');
@@ -223,6 +229,7 @@ addEventListener('apprap-compte', entete);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', entete); else entete();
 
 // au chargement : vérifier la session, et récupérer les parties du compte si on est connecté
+if (actif && !A.compte() && sessionGardee()) setCompte(sessionGardee());
 if (actif && (A.compte() || /access_token|code=|type=recovery/.test(location.hash + location.search))) client();
 if (!actif && A.compte()) setCompte(null);
 })();
