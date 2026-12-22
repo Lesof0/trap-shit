@@ -10,7 +10,7 @@ let choisi = null; // « idPartie|idJoueur » du classement à comparer
 // ---- lecture du lien (tout est vérifié : le lien peut avoir été modifié à la main) ----
 function lire() {
   const h = location.hash.slice(1);
-  if (!h || h.length > 4000) return {};
+  if (!h || h.length > 15000) return {};
   let q; try { q = new URLSearchParams(h); } catch (e) { return {}; }
   const un = k => q.getAll(k).length === 1 ? q.get(k) : null;
   // prénom : sans caractères de contrôle ni d'inversion de sens d'écriture

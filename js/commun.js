@@ -37,7 +37,8 @@ function cfgPropre(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
   const liste = (v, re, max) => Array.isArray(v) ? v.filter(x => typeof x === 'string' && re.test(x)).slice(0, max) : undefined;
   return { seeding: c.seeding === 'random' ? 'random' : 'pop', rseed: Number.isFinite(c.rseed) ? c.rseed : 1, verif: c.verif !== false,
-    excluded: liste(c.excluded, ID_OK, 2000), present: liste(c.present, /^j\d{1,2}$/, MAX_JOUEURS) };
+    excluded: liste(c.excluded, ID_OK, 2000), present: liste(c.present, /^j\d{1,2}$/, MAX_JOUEURS),
+    vu: Number.isInteger(c.vu) && c.vu > 0 ? c.vu : undefined };
 }
 function nettoyer(p) {
   if (!p || typeof p !== 'object' || !ID_OK.test(p.id || '') || typeof p.artiste !== 'string' || !Array.isArray(p.joueurs)) return null;
@@ -106,6 +107,8 @@ const store = {
 // ---- artistes ----
 // data/artistes.js remplit APPRAP.ARTISTES (les cartes de l'accueil).
 // Chaque fichier data/<artiste>.js appelle APPRAP.ajouterArtiste({...}).
+// « v » d'un son (1 par défaut) : à augmenter pour ce qu'on ajoute après coup. Les parties déjà commencées ne changent pas :
+// les ajouts y arrivent décochés (cfg.vu, js/moteur.js).
 // « mot » : ce qu'on classe, au singulier (« son » par défaut, « projet » pour des albums ; un nom masculin, pluriel en -s).
 const DONNEES = {}, attente = {};
 function ajouterArtiste(def) {
@@ -119,10 +122,11 @@ function ajouterArtiste(def) {
     if (!s || !ID_OK.test(s.id) || parId[s.id]) return console.warn('Trap-Shit : son ignoré (id absent, invalide ou en double)', s && s.id);
     const o = { id: s.id, t: String(s.t || s.id), c: String(s.c || ''), k: String(s.k || ''), p: String(s.p || ''), d: String(s.d || ''),
       am: /^[\w%.-]+\/\d+(\?i=\d+)?$/.test(s.am || '') ? s.am : '', yt: /^[\w-]{11}$/.test(s.yt || '') ? s.yt : '',
-      img: /^[\w-]+(\/[\w.-]+)+$/.test(s.img || '') ? s.img : '', n: Number.isInteger(s.n) && s.n > 0 ? s.n : 0 };
+      img: /^[\w-]+(\/[\w.-]+)+$/.test(s.img || '') ? s.img : '', n: Number.isInteger(s.n) && s.n > 0 ? s.n : 0,
+      v: Number.isInteger(s.v) && s.v > 0 ? s.v : 1 };
     parId[o.id] = o; sons.push(o);
   });
-  DONNEES[def.id] = { ...def, sons, parId, types: def.types || {}, mot: def.mot || 'son',
+  DONNEES[def.id] = { ...def, sons, parId, types: def.types || {}, mot: def.mot || 'son', version: sons.reduce((m, s) => Math.max(m, s.v), 1),
     popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]) };
 }
 function chargerArtiste(id) {
@@ -146,6 +150,6 @@ function lienComparer(artiste, nom, ordre) {
 const estimation = (n, verif = true) => n < 2 ? 0 : Math.max(1, Math.round(n * Math.log2(n) - 1.25 * n + (verif ? n * 1.05 : 0)));
 
 const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, lienComparer, ARTISTES: [],
-  apresSauvegarde: null };
+  ajoutsDecoches: true, apresSauvegarde: null };
 return api;
 })();

@@ -112,6 +112,8 @@ function mediaH(id) {
       : `<div class="vid"><iframe title="YouTube : ${t}" src="https://www.youtube.com/embed/${esc(s.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
     return lecteur + `<button class="fermer" data-play="${esc(id)}" aria-label="Arrêter ${t}">■ Arrêter</button>`;
   }
+  // projet sans pochette : un carré de couleur avec le titre et l'artiste
+  if (MOT !== 'son' && !s.yt && !s.am) return `<div class="vignette carre" style="--h:${[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)}"><p aria-hidden="true"><b>${t}</b><span>${esc(s.c)}</span></p><a href="${links(s).youtube}"${TGT}>Chercher sur YouTube</a></div>`;
   if (!s.yt && !s.am) return `<div class="vignette sans"><a href="${links(s).youtube}"${TGT}>Chercher sur YouTube</a></div>`;
   if (s.img && !s.yt) return `<button class="vignette pochette" data-play="${esc(id)}" aria-label="Écouter ${t}"><img src="https://is1-ssl.mzstatic.com/image/thumb/${esc(s.img)}/500x500bb.jpg" alt="" width="500" height="500" decoding="async"><span class="pl" aria-hidden="true">▶</span></button>`;
   return `<button class="vignette${s.yt ? '' : ' sans'}" data-play="${esc(id)}" aria-label="Écouter ${t}">${s.yt ? `<img src="https://i.ytimg.com/vi/${esc(s.yt)}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy" decoding="async">` : '<span class="src">Apple Music</span>'}<span class="pl" aria-hidden="true">▶</span></button>`;
@@ -123,7 +125,7 @@ function coin(id, cote, votant) {
   return `<article class="coin${playing === id ? ' joue' : ''}" aria-labelledby="t-${esc(id)}">
     <div class="media" data-media="${esc(id)}" data-etat="${playing === id ? 'on' : 'off'}">${mediaH(id)}</div>
     <div class="info"><h2 id="t-${esc(id)}">${esc(s.t)}</h2><p class="cred">${esc(s.c)}${KIND[s.k] ? `<span class="tag">${esc(KIND[s.k])}</span>` : ''}</p>
-      <p class="meta">${s.n ? `${dateLongue(s.d)} · ${s.n} titres` : `${esc(s.p)} · ${esc(s.d.slice(0, 4))}`}</p>
+      <p class="meta">${MOT !== 'son' ? dateLongue(s.d) + (s.n ? ` · ${s.n} titre${s.n > 1 ? 's' : ''}` : '') : `${esc(s.p)} · ${esc(s.d.slice(0, 4))}`}</p>
       <details class="ailleurs"><summary>Écouter ailleurs</summary><p>${Object.keys(SVC).map(k => `<a href="${L[k]}"${TGT}>${SVC[k]}</a>`).join('')}</p></details></div>
     ${votant ? `<button class="garde" data-vote="${votant}|${esc(id)}" aria-keyshortcuts="${cote ? 'ArrowRight 2' : 'ArrowLeft 1'}" aria-label="Je garde ${esc(s.t)}">Je garde celui-là<kbd aria-hidden="true">${cote ? '→' : '←'}</kbd></button>` : ''}
   </article>`;
@@ -212,13 +214,26 @@ function vChoix(T) {
   ${n ? `<ol class="hist" reversed style="${cv(p)}">${ks.map(k => { const [a, b] = k.split('|'), w = dec[p][k]; return `<li><div class="ch">${[a, b].map(id => `<button data-fix="${p}|${k}|${id}" aria-pressed="${w === id}">${esc(BY[id].t)}</button>`).join('')}</div></li>`; }).join('')}</ol>`
     : `<div class="empty"><h2>Aucun choix pour l’instant</h2><p>Les duels ${SOLO ? '' : 'de ' + nm(p) + ' '}apparaîtront ici.</p></div>`}`;
 }
+// filtre de l'onglet de sélection (longues listes) : sans accents ni majuscules
+const simple = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function filtrer() {
+  const q = simple(document.getElementById('cherche').value.trim()), seuls = document.getElementById('coches').checked;
+  let n = 0;
+  view.querySelectorAll('.proj').forEach(g => {
+    let vus = 0;
+    g.querySelectorAll('.song').forEach(l => { const id = l.querySelector('input').dataset.inc, s = BY[id], ok = (!q || simple(s.t + ' ' + s.c).includes(q)) && (!seuls || !draft.has(id)); l.hidden = !ok; if (ok) vus++; });
+    g.hidden = !vus; n += vus;
+  });
+  document.getElementById('aucun').textContent = q || seuls ? `${n} ${n > 1 ? MOTS : MOT} dans la liste` : '';
+}
 const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif)} choix par personne.`;
 function vSons() {
   if (!draft) draft = new Set(cfg.excluded);
   const groups = {}; for (const s of SONGS) (groups[s.p] = groups[s.p] || []).push(s);
   const n = SONGS.length - draft.size;
   return `<p class="note">${SONGS.length} ${MOTS} depuis ${esc(ART.depuis || '')}${ART.sources ? ' (sources : ' + esc(ART.sources) + ')' : ''}. Décoche ce que vous ne voulez pas classer, puis applique. Les choix déjà faits sont gardés : un ${MOT} retiré puis remis retrouve ses duels.${ART.noteExclus ? ' ' + esc(ART.noteExclus) : ''}</p>
-  ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${MOT === 'son' ? [...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ') + ' · ' : ''}${ss.length} ${ss.length > 1 ? MOTS : MOT}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)} · ${esc(KIND[s.k] || '')}</span></span></label>`).join('')}</div>`).join('')}
+  ${SONGS.length > 100 ? `<div class="filtre"><label class="fld">Chercher un titre ou un artiste<input type="search" id="cherche" autocomplete="off"></label><label class="coche"><input type="checkbox" id="coches">Voir seulement ce qui est coché</label></div><p class="note" id="aucun" role="status"></p>` : ''}
+  ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${MOT === 'son' ? [...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ') + ' · ' : ''}${ss.length} ${ss.length > 1 ? MOTS : MOT}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)}${KIND[s.k] ? ' · ' + esc(KIND[s.k]) : ''}</span></span></label>`).join('')}</div>`).join('')}
   <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} ${MOTS})</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span></div>`;
 }
 function opt(name, val, cur, label, type = 'radio') { return `<label class="opt"><input type="${type}" name="${name}" value="${esc(val)}" ${cur ? 'checked' : ''}>${label}</label>`; }
@@ -328,8 +343,10 @@ document.addEventListener('click', e => {
     saveCfg({ ...cfg, seeding: s ? s.value : cfg.seeding, rseed: Math.floor(Math.random() * 1e9) }, true); location.hash = '#duel';
   }
 });
+document.addEventListener('input', e => { if (e.target.id === 'cherche') filtrer(); });
 document.addEventListener('change', e => {
   const i = e.target;
+  if (i.id === 'coches') return filtrer();
   if (i.dataset.inc) {
     if (i.checked) draft.delete(i.dataset.inc); else draft.add(i.dataset.inc);
     const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons');

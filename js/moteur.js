@@ -9,11 +9,16 @@ const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 // configuration d'une partie, nettoyée (valeurs par défaut pour tout ce qui manque)
 function cfgPropre(c, ART, ids) {
   c = c && typeof c === 'object' ? c : {};
-  const o = { seeding: 'pop', rseed: 1, verif: true, excluded: ART.exclusParDefaut.slice(), present: ids.slice() };
+  const o = { seeding: 'pop', rseed: 1, verif: true, excluded: ART.exclusParDefaut.slice(), present: ids.slice(), vu: ART.version };
   if (c.seeding === 'random') o.seeding = 'random';
   if (Number.isFinite(c.rseed)) o.rseed = c.rseed;
   if (c.verif === false) o.verif = false;
-  if (Array.isArray(c.excluded)) o.excluded = c.excluded.filter(x => ART.parId[x]);
+  if (Array.isArray(c.excluded)) {
+    // les sons ajoutés au site depuis le début de cette partie arrivent décochés : la partie en cours ne change pas
+    const vu = c.vu || 1, ex = new Set(c.excluded.filter(x => ART.parId[x]));
+    ART.sons.forEach(s => { if (s.v > vu) ex.add(s.id); });
+    o.excluded = [...ex];
+  }
   if (Array.isArray(c.present)) { const p = c.present.filter(x => ids.includes(x)); if (p.length) o.present = p; }
   if (ART.sons.length - o.excluded.length < 2) o.excluded = ART.exclusParDefaut.slice();
   return o;

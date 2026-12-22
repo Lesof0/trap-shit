@@ -145,6 +145,11 @@ dialog::backdrop{background:#0b0b0bcc}
 .vignette.pochette{background:#161412}
 .vignette.pochette img{object-fit:contain;opacity:1}
 .vignette.pochette .pl{left:auto;top:auto;right:14px;bottom:14px;transform:none}
+.vignette.carre{background:hsl(var(--h) 60% 24%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:16px}
+.carre p{margin:0;min-height:0;overflow:hidden}
+.carre b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:900 clamp(26px,3.6vw,46px)/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.carre span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px;font-weight:700}
+.carre a{color:#fff;font-weight:700;font-size:15px}
 .vignette.sans{display:grid;place-items:center;color:#fff;font-weight:700}
 .vignette.sans .src{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:14px;color:#cfcac2}
 .vignette.sans a{color:#fff}
@@ -189,6 +194,8 @@ kbd{font:700 12px Archivo,sans-serif;border:1.5px solid currentColor;border-radi
   .cred{font-size:14px}
   .vignette .pl{width:44px;height:44px;font-size:18px}
   .ring.vote .vignette.pochette{aspect-ratio:1}
+  .ring.vote .vignette.carre{aspect-ratio:auto;height:100%;min-height:150px;padding:10px}
+  .carre b{font-size:22px}.carre span,.carre a{font-size:13px}
   .vignette.pochette .pl{right:8px;bottom:8px}
   /* à plusieurs : deux colonnes côte à côte, pour que les pupitres de vote restent visibles */
   .ring:not(.vote){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
@@ -254,6 +261,8 @@ td.son,th.son{text-align:left;white-space:normal;min-width:180px}
 ol.hist{padding-left:48px;margin:12px 0 0;display:grid;gap:8px;max-width:780px}ol.hist li::marker{color:var(--mute);font-size:14px;font-weight:700}
 ol.hist li{content-visibility:auto;contain-intrinsic-size:auto 56px}
 ol.hist .ch{margin:0}ol.hist .ch button{min-height:48px;padding:8px 12px}
+.filtre{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin-top:16px}.filtre .fld{flex:1 1 280px;margin:0}
+.song[hidden],.proj[hidden]{display:none}
 .proj{margin-top:20px}.proj h3{margin:0 0 6px;font-size:26px}.proj h3 span{color:var(--mute);font:400 15px Archivo,sans-serif}
 .song{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--fine);cursor:pointer}
 .song input{width:22px;height:22px;accent-color:var(--ink);flex:none;margin:0}
