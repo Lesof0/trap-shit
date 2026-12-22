@@ -16,13 +16,13 @@ function vArtistes() {
 function ouvrir(id) {
   const a = A.ARTISTES.find(x => x.id === id);
   if (!a) return;
-  st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], info: 'Chargement des sons…' };
+  st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], info: 'Chargement…' };
   vDlg();
   dlg.showModal();
   A.chargerArtiste(id).then(ART => {
-    const n = ART.sons.length - ART.exclusParDefaut.length;
-    st.info = `${n} sons sélectionnés sur ${ART.sons.length}, environ ${A.estimation(n)} duels par personne. La sélection se change dans l’onglet Sons.`;
-  }, () => { st.info = 'Impossible de charger les sons de cet artiste.'; })
+    const n = ART.sons.length - ART.exclusParDefaut.length, mots = ART.mot + 's';
+    st.info = `${n} ${mots} sélectionnés sur ${ART.sons.length}, environ ${A.estimation(n)} duels par personne. La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
+  }, () => { st.info = 'Impossible de charger ce tournoi.'; })
     .then(() => { const el = dlg.querySelector('.dinfo'); if (el) el.textContent = st.info; });
 }
 function vDlg() {

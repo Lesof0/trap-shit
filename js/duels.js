@@ -20,7 +20,7 @@ const ID_OK = /^[a-z0-9-]{1,40}$/;
   catch (e) {
     console.error(e);
     document.getElementById('sync').lastChild.textContent = '';
-    view.innerHTML = `<div class="empty"><h2>Impossible de charger les sons</h2><p><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
+    view.innerHTML = `<div class="empty"><h2>Impossible de charger ce tournoi</h2><p><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
     return;
   }
   demarrer(ART, partie);
@@ -30,6 +30,8 @@ const ID_OK = /^[a-z0-9-]{1,40}$/;
 
 function demarrer(ART, partie) {
 const BY = ART.parId, KIND = ART.types, SONGS = ART.sons;
+// ce qu'on classe : « son » ou « projet »
+const MOT = ART.mot, MOTS = MOT + 's', maj1 = s => s[0].toUpperCase() + s.slice(1);
 const J = partie.joueurs, IDS = J.map(j => j.id), SOLO = IDS.length === 1, NOM = {}, COL = {};
 const majJoueurs = () => J.forEach(j => { NOM[j.id] = j.nom; COL[j.id] = j.couleur; });
 majJoueurs();
@@ -43,6 +45,7 @@ const shown = new Set(SOLO ? IDS : []);
 IDS.forEach(p => { dec[p] = {}; stamps[p] = {}; });
 document.title = 'Tournoi ' + ART.nom + ' · Trap-Shit';
 document.getElementById('artiste').textContent = 'Tournoi ' + ART.nom;
+document.querySelector('#nav a[href="#sons"]').textContent = maj1(MOTS);
 const annoncer = t => { const el = document.getElementById('annonce'); if (el) { el.textContent = ''; setTimeout(() => { el.textContent = t; }, 50); } };
 
 function setCfg(c) { cfg = M.cfgPropre(c, ART, IDS); S = M.ordreDepart(ART, cfg); }
@@ -90,9 +93,9 @@ function saveCfg(c, reset) { setCfg(c); curKey = null; if (reset) IDS.forEach(p 
 
 // ---- morceaux d'affichage ----
 function links(s) {
-  const q = encodeURIComponent(s.t + ' ' + s.c.split(/ ft\.| x /)[0]);
+  const q = encodeURIComponent(s.t + ' ' + (MOT === 'son' ? s.c.split(/ ft\.| x /)[0] : s.c));
   return { apple: s.am ? 'https://music.apple.com/fr/album/' + s.am : 'https://music.apple.com/fr/search?term=' + q,
-    youtube: s.yt ? 'https://www.youtube.com/watch?v=' + s.yt : 'https://www.youtube.com/results?search_query=' + q + '%20clip',
+    youtube: s.yt ? 'https://www.youtube.com/watch?v=' + s.yt : 'https://www.youtube.com/results?search_query=' + q + (MOT === 'son' ? '%20clip' : '%20album'),
     spotify: 'https://open.spotify.com/search/' + q, deezer: 'https://www.deezer.com/search/' + q };
 }
 const SVC = { apple: 'Apple Music', youtube: 'YouTube', spotify: 'Spotify', deezer: 'Deezer' };
@@ -105,20 +108,22 @@ function mediaH(id) {
   if (playing === id) {
     const am = s.am && (src === 'am' || !s.yt);
     const lecteur = am
-      ? `<iframe class="amf" title="Apple Music : ${t}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="${AM_ALLOW}" sandbox="${AM_SANDBOX}"></iframe>`
+      ? `<iframe class="amf${s.am.includes('?i=') ? '' : ' album'}" title="Apple Music : ${t}" src="https://embed.music.apple.com/fr/album/${esc(s.am)}" allow="${AM_ALLOW}" sandbox="${AM_SANDBOX}"></iframe>`
       : `<div class="vid"><iframe title="YouTube : ${t}" src="https://www.youtube.com/embed/${esc(s.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
     return lecteur + `<button class="fermer" data-play="${esc(id)}" aria-label="Arrêter ${t}">■ Arrêter</button>`;
   }
   if (!s.yt && !s.am) return `<div class="vignette sans"><a href="${links(s).youtube}"${TGT}>Chercher sur YouTube</a></div>`;
+  if (s.img && !s.yt) return `<button class="vignette pochette" data-play="${esc(id)}" aria-label="Écouter ${t}"><img src="https://is1-ssl.mzstatic.com/image/thumb/${esc(s.img)}/500x500bb.jpg" alt="" width="500" height="500" decoding="async"><span class="pl" aria-hidden="true">▶</span></button>`;
   return `<button class="vignette${s.yt ? '' : ' sans'}" data-play="${esc(id)}" aria-label="Écouter ${t}">${s.yt ? `<img src="https://i.ytimg.com/vi/${esc(s.yt)}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy" decoding="async">` : '<span class="src">Apple Music</span>'}<span class="pl" aria-hidden="true">▶</span></button>`;
 }
+const dateLongue = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 // une carte du duel ; « votant » : le joueur qui vote en touchant « Je garde » (sinon, vote dans les pupitres)
 function coin(id, cote, votant) {
   const s = BY[id], L = links(s);
   return `<article class="coin${playing === id ? ' joue' : ''}" aria-labelledby="t-${esc(id)}">
     <div class="media" data-media="${esc(id)}" data-etat="${playing === id ? 'on' : 'off'}">${mediaH(id)}</div>
     <div class="info"><h2 id="t-${esc(id)}">${esc(s.t)}</h2><p class="cred">${esc(s.c)}${KIND[s.k] ? `<span class="tag">${esc(KIND[s.k])}</span>` : ''}</p>
-      <p class="meta">${esc(s.p)} · ${esc(s.d.slice(0, 4))}</p>
+      <p class="meta">${s.n ? `${dateLongue(s.d)} · ${s.n} titres` : `${esc(s.p)} · ${esc(s.d.slice(0, 4))}`}</p>
       <details class="ailleurs"><summary>Écouter ailleurs</summary><p>${Object.keys(SVC).map(k => `<a href="${L[k]}"${TGT}>${SVC[k]}</a>`).join('')}</p></details></div>
     ${votant ? `<button class="garde" data-vote="${votant}|${esc(id)}" aria-keyshortcuts="${cote ? 'ArrowRight 2' : 'ArrowLeft 1'}" aria-label="Je garde ${esc(s.t)}">Je garde celui-là<kbd aria-hidden="true">${cote ? '→' : '←'}</kbd></button>` : ''}
   </article>`;
@@ -185,8 +190,8 @@ function vClassements(T) {
   let html = chips + `<p class="note">${SOLO ? 'Ton classement, construit uniquement avec tes choix.' : 'Un classement par personne, construit uniquement avec ses propres choix.'} Tant qu’il n’est pas fini, il est provisoire (trié par % de duels gagnés).</p>`;
   if (sel.length > 1) {
     const rows = moyenne(sel, T), fin = sel.every(p => T.st[p].done), fort = Math.max(10, T.n * .4);
-    html += `<h2 class="sec small">Classement moyen</h2><p class="note">${fin ? '' : 'Au moins un classement n’est pas fini : celui-ci est provisoire. '}Trié par place moyenne ; à égalité, le son sur lequel vous êtes le plus d’accord passe devant. L’écart surligné montre un gros désaccord.</p>
-    <div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col" class="son">Son</th><th scope="col">Moyenne</th>${sel.map(p => `<th scope="col" style="color:${COL[p]}">${nm(p)}</th>`).join('')}<th scope="col">Écart</th></tr></thead>
+    html += `<h2 class="sec small">Classement moyen</h2><p class="note">${fin ? '' : 'Au moins un classement n’est pas fini : celui-ci est provisoire. '}Trié par place moyenne ; à égalité, le ${MOT} sur lequel vous êtes le plus d’accord passe devant. L’écart surligné montre un gros désaccord.</p>
+    <div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col" class="son">${maj1(MOT)}</th><th scope="col">Moyenne</th>${sel.map(p => `<th scope="col" style="color:${COL[p]}">${nm(p)}</th>`).join('')}<th scope="col">Écart</th></tr></thead>
     <tbody>${rows.map((r, n) => `<tr><td class="rk">${n + 1}</td><td class="son"><b>${esc(BY[r.id].t)}</b> <span class="sub">${esc(BY[r.id].c)}</span></td><td class="mv">${r.avg.toFixed(1).replace('.', ',')}</td>${r.r.map(x => `<td>${x}</td>`).join('')}<td>${r.gap >= fort ? `<span class="gap">${r.gap}<span class="vh"> (gros désaccord)</span></span>` : r.gap}</td></tr>`).join('')}</tbody></table></div>
     <h2 class="sec small">Classements de chacun</h2>`;
   }
@@ -203,28 +208,28 @@ function vChoix(T) {
   const p = who, inS = new Set(T.S);
   const ks = Object.keys(dec[p]).filter(k => { const [a, b] = k.split('|'); return inS.has(a) && inS.has(b); }).sort((a, b) => (stamps[p][b] || 0) - (stamps[p][a] || 0)), n = ks.length;
   return `${SOLO ? '' : `<div class="chips"><span class="note" style="margin:0">Choix de :</span>${cfg.present.map(q => `<button class="chip" style="${cv(q)}" data-who="${q}" aria-pressed="${q === p}">${nm(q)}</button>`).join('')}</div>`}
-  <p class="note">${SOLO ? 'Tous tes duels' : 'Tous les duels de ' + nm(p)}, du plus récent au plus ancien (${n} choix). Le son en couleur est celui choisi : touche l’autre pour changer d’avis. Le classement se recalcule tout seul et peut redemander quelques duels.</p>
+  <p class="note">${SOLO ? 'Tous tes duels' : 'Tous les duels de ' + nm(p)}, du plus récent au plus ancien (${n} choix). Le ${MOT} en couleur est celui choisi : touche l’autre pour changer d’avis. Le classement se recalcule tout seul et peut redemander quelques duels.</p>
   ${n ? `<ol class="hist" reversed style="${cv(p)}">${ks.map(k => { const [a, b] = k.split('|'), w = dec[p][k]; return `<li><div class="ch">${[a, b].map(id => `<button data-fix="${p}|${k}|${id}" aria-pressed="${w === id}">${esc(BY[id].t)}</button>`).join('')}</div></li>`; }).join('')}</ol>`
     : `<div class="empty"><h2>Aucun choix pour l’instant</h2><p>Les duels ${SOLO ? '' : 'de ' + nm(p) + ' '}apparaîtront ici.</p></div>`}`;
 }
-const resumeSons = n => `Sélection : <b>${n}</b> sons, environ ${A.estimation(n, cfg.verif)} choix par personne.`;
+const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif)} choix par personne.`;
 function vSons() {
   if (!draft) draft = new Set(cfg.excluded);
   const groups = {}; for (const s of SONGS) (groups[s.p] = groups[s.p] || []).push(s);
   const n = SONGS.length - draft.size;
-  return `<p class="note">${SONGS.length} sons depuis ${esc(ART.depuis || '')}${ART.sources ? ' (sources : ' + esc(ART.sources) + ')' : ''}. Décoche ce que vous ne voulez pas classer, puis applique. Les choix déjà faits sont gardés : un son retiré puis remis retrouve ses duels.${ART.noteExclus ? ' ' + esc(ART.noteExclus) : ''}</p>
-  ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${[...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ')} · ${ss.length} son${ss.length > 1 ? 's' : ''}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)} · ${esc(KIND[s.k] || '')}</span></span></label>`).join('')}</div>`).join('')}
-  <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} sons)</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span></div>`;
+  return `<p class="note">${SONGS.length} ${MOTS} depuis ${esc(ART.depuis || '')}${ART.sources ? ' (sources : ' + esc(ART.sources) + ')' : ''}. Décoche ce que vous ne voulez pas classer, puis applique. Les choix déjà faits sont gardés : un ${MOT} retiré puis remis retrouve ses duels.${ART.noteExclus ? ' ' + esc(ART.noteExclus) : ''}</p>
+  ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${MOT === 'son' ? [...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ') + ' · ' : ''}${ss.length} ${ss.length > 1 ? MOTS : MOT}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)} · ${esc(KIND[s.k] || '')}</span></span></label>`).join('')}</div>`).join('')}
+  <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} ${MOTS})</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span></div>`;
 }
 function opt(name, val, cur, label, type = 'radio') { return `<label class="opt"><input type="${type}" name="${name}" value="${esc(val)}" ${cur ? 'checked' : ''}>${label}</label>`; }
 function vReglages(T) {
   return `${SOLO ? '' : `<div class="panel"><h3>Cet écran</h3><div class="row">${opt('me', 'all', me === 'all', 'Tous les joueurs')}${IDS.map(p => opt('me', p, me === p, 'Seulement ' + nm(p))).join('')}</div><p class="note" style="margin:-4px 0 0">Ne concerne que cet appareil. Avec « Seulement… », on vote en touchant directement l’affiche.</p></div>`}
-  <div class="panel"><h3>Lecteur intégré</h3><div class="row">${opt('src', 'yt', src === 'yt', 'YouTube (clip ou son)')}${opt('src', 'am', src === 'am', 'Apple Music')}</div>
-  <h3>Vérification finale</h3><div class="row">${opt('verif', 'on', cfg.verif, 'Oui : chaque son affronte son voisin du dessus à la fin')}${opt('verif', 'off', !cfg.verif, 'Non')}</div><p class="note" style="margin:-4px 0 12px">Rattrape les choix « pas logiques » (A bat B, B bat C, mais C bat A). Se change à tout moment sans perdre les choix.</p>
+  <div class="panel">${SONGS.some(s => s.yt) ? `<h3>Lecteur intégré</h3><div class="row">${opt('src', 'yt', src === 'yt', 'YouTube (clip ou son)')}${opt('src', 'am', src === 'am', 'Apple Music')}</div>` : ''}
+  <h3>Vérification finale</h3><div class="row">${opt('verif', 'on', cfg.verif, 'Oui : chaque ' + MOT + ' affronte son voisin du dessus à la fin')}${opt('verif', 'off', !cfg.verif, 'Non')}</div><p class="note" style="margin:-4px 0 12px">Rattrape les choix « pas logiques » (A bat B, B bat C, mais C bat A). Se change à tout moment sans perdre les choix.</p>
   ${SOLO ? '' : `<h3>Qui joue</h3><div class="row">${IDS.map(p => opt('present', p, cfg.present.includes(p), nm(p), 'checkbox')).join('')}</div><p class="note" style="margin:-4px 0 0">Un joueur décoché garde ses choix : recoche-le et il reprend où il en était.</p>`}</div>
   <div class="panel"><h3>${SOLO ? 'Ton prénom' : 'Prénoms'}</h3><div class="row">${J.map((j, i) => `<label class="fld nmf" style="${cv(j.id)}">${SOLO ? 'Prénom' : 'Joueur ' + (i + 1)}<input data-rename="${j.id}" maxlength="${A.MAX_NOM}" value="${esc(j.nom)}"></label>`).join('')}</div></div>
-  <div class="panel"><h3>Tout recommencer</h3><p class="note" style="margin:0 0 8px">Ordre des premiers duels :</p><div class="row">${opt('seeding', 'pop', cfg.seeding === 'pop', 'Le plus streamé contre le moins streamé')}${opt('seeding', 'random', cfg.seeding === 'random', 'Tirage au sort')}</div>
-  <button class="btn" data-newrun="1">Tout recommencer</button><p class="note">Efface tous les choix de cette partie et repart de zéro avec ${T.n} sons.</p></div>
+  <div class="panel"><h3>Tout recommencer</h3><p class="note" style="margin:0 0 8px">Ordre des premiers duels :</p><div class="row">${opt('seeding', 'pop', cfg.seeding === 'pop', ART.popularite.length ? 'Le plus streamé contre le moins streamé' : 'Le plus récent contre le plus ancien')}${opt('seeding', 'random', cfg.seeding === 'random', 'Tirage au sort')}</div>
+  <button class="btn" data-newrun="1">Tout recommencer</button><p class="note">Efface tous les choix de cette partie et repart de zéro avec ${T.n} ${MOTS}.</p></div>
   <div class="panel"><h3>Sauvegarde</h3><p class="note" style="margin:0 0 10px">${partie.compte ? 'Les choix sont enregistrés dans ton compte : connecte-toi sur un autre appareil pour reprendre la partie.' : 'Les choix sont gardés dans ce navigateur. Pour changer d’appareil : exporte ici, puis « Importer une sauvegarde » sur l’accueil' + (N.actif ? ', ou crée un compte' : '') + '.'}</p>
   <div class="row"><button class="ghost" data-export="1">Exporter les choix (.json)</button></div></div>`;
 }
@@ -328,7 +333,7 @@ document.addEventListener('change', e => {
   if (i.dataset.inc) {
     if (i.checked) draft.delete(i.dataset.inc); else draft.add(i.dataset.inc);
     const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons');
-    if (ap) { ap.disabled = n < 2; ap.textContent = `Appliquer (${n} sons)`; }
+    if (ap) { ap.disabled = n < 2; ap.textContent = `Appliquer (${n} ${MOTS})`; }
     if (info) info.innerHTML = resumeSons(n);
   }
   else if (i.name === 'me') { me = i.value; local.set('apprap-ecran-' + partie.id, me); }

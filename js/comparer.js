@@ -49,21 +49,21 @@ function mesClassements(ART) {
 const titreSon = (BY, id) => `<b>${esc(BY[id].t)}</b> <span class="sub">${esc(BY[id].c)}</span>`;
 const liste = (BY, o) => `<ol class="tl">${o.map(id => `<li><span>${esc(BY[id].t)}<span class="sub">${esc(BY[id].c)}</span></span></li>`).join('')}</ol>`;
 const date = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-function phrase(pc) {
-  if (pc >= 85) return 'Mêmes goûts, presque au son près.';
+function phrase(pc, mot) {
+  if (pc >= 85) return `Mêmes goûts, presque au ${mot} près.`;
   if (pc >= 70) return 'Vous êtes plutôt d’accord.';
   if (pc >= 55) return 'Quelques gros débats en vue.';
   if (pc >= 45) return 'Autant d’accords que de désaccords.';
-  return 'Vous n’écoutez pas le même artiste.';
+  return mot === 'son' ? 'Vous n’écoutez pas le même artiste.' : 'Vous n’avez pas les mêmes oreilles.';
 }
 function rendre(ART, L) {
-  const BY = ART.parId, nom = L.n, ami = L.r, mien = mesClassements(ART);
+  const BY = ART.parId, nom = L.n, ami = L.r, mots = ART.mot + 's', mien = mesClassements(ART);
   const tete = `<h1 class="sec">Le top ${esc(ART.nom)} de ${esc(nom)}</h1>
-    <p class="note">Classement reçu par lien (${ami.length} sons). N’importe qui peut fabriquer un lien : rien ne prouve qu’il vient vraiment de ${esc(nom)}.</p>`;
+    <p class="note">Classement reçu par lien (${ami.length} ${mots}). N’importe qui peut fabriquer un lien : rien ne prouve qu’il vient vraiment de ${esc(nom)}.</p>`;
   const podium = `<div class="podium">${ami.slice(0, 3).map((id, i) => `<div><em>${i + 1}</em><b>${esc(BY[id].t)}</b><span>${esc(BY[id].c)}</span></div>`).join('')}</div>`;
   if (!mien.length) {
     box.innerHTML = tete + podium + `<div class="panel" style="margin-top:20px"><h2 class="sec small" style="margin-top:0">Et toi ?</h2>
-      <p class="note" style="margin:0 0 12px">Fais ton propre classement (des duels entre deux sons, tu gardes ton préféré), puis reviens sur ce lien : tu verras à quel point vous êtes d’accord.</p>
+      <p class="note" style="margin:0 0 12px">Fais ton propre classement (des duels entre deux ${mots}, tu gardes ton préféré), puis reviens sur ce lien : tu verras à quel point vous êtes d’accord.</p>
       <button class="btn" data-jouer="1">Faire mon classement ${esc(ART.nom)}</button></div>
       <h2 class="sec small">Tout le classement de ${esc(nom)}</h2><div class="tops one"><section class="palm" style="--c:var(--ink)">${liste(BY, ami)}</section></div>`;
     return;
@@ -77,10 +77,10 @@ function rendre(ART, L) {
   const choix = mien.length > 1 ? `<div class="chips"><span class="note" style="margin:0">Comparer avec :</span>${mien.map(m => `<button class="chip" style="--c:${m.couleur}" data-moi="${esc(m.cle)}" aria-pressed="${m.cle === choisi}">${esc(m.nom)} <span class="sub" style="display:inline;font:600 13px Archivo,sans-serif">${m.done ? '' : 'en cours · '}${date(m.quand)}</span></button>`).join('')}</div>` : '';
   box.innerHTML = tete + choix + `
     <div class="duo"><div><span class="sub">Le top de</span><b>${esc(nom)}</b></div><div class="vs" aria-hidden="true">VS</div><div><span class="sub">Le top de</span><b>${esc(moi.nom)}</b></div></div>
-    <p class="score">${pc} %<small>d’accord sur l’ordre des sons. ${phrase(pc)}${moi.done ? '' : ' (ton classement n’est pas fini : résultat provisoire)'}${communs.length < ami.length || communs.length < moi.order.length ? ` Comparé sur les ${communs.length} sons que vous avez classés tous les deux.` : ''}</small></p>
+    <p class="score">${pc} %<small>d’accord sur l’ordre des ${mots}. ${phrase(pc, ART.mot)}${moi.done ? '' : ' (ton classement n’est pas fini : résultat provisoire)'}${communs.length < ami.length || communs.length < moi.order.length ? ` Comparé sur les ${communs.length} ${mots} que vous avez classés tous les deux.` : ''}</small></p>
     ${top5.length ? `<h2 class="sec small">Dans vos deux tops 5</h2><p>${top5.map(r => titreSon(BY, r.id)).join(' · ')}</p>` : ''}
     <h2 class="sec small">Vos plus gros désaccords</h2>
-    ${desaccords.length ? `<div class="scroll"><table><thead><tr><th scope="col" class="son">Son</th><th scope="col">${esc(nom)}</th><th scope="col">${esc(moi.nom)}</th><th scope="col">Écart</th></tr></thead>
+    ${desaccords.length ? `<div class="scroll"><table><thead><tr><th scope="col" class="son">${esc(ART.mot[0].toUpperCase() + ART.mot.slice(1))}</th><th scope="col">${esc(nom)}</th><th scope="col">${esc(moi.nom)}</th><th scope="col">Écart</th></tr></thead>
       <tbody>${desaccords.map(r => `<tr><td class="son">${titreSon(BY, r.id)}</td><td>${r.a}</td><td>${r.b}</td><td><span class="ecart${r.e >= fort ? ' fort' : ''}">${r.e}</span>${r.e >= fort ? '<span class="vh"> (gros désaccord)</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p>Aucun : vous avez exactement le même classement.</p>'}
     <h2 class="sec small">Les deux classements</h2>
@@ -91,7 +91,7 @@ function rendre(ART, L) {
 
 function erreur() {
   document.title = 'Comparer · Trap-Shit';
-  box.innerHTML = `<div class="empty"><h2>Lien incomplet</h2><p>Ce lien de comparaison est abîmé ou ne correspond à aucun artiste du site. Demande à ton pote de te le renvoyer.</p><p style="margin-top:14px"><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
+  box.innerHTML = `<div class="empty"><h2>Lien incomplet</h2><p>Ce lien de comparaison est abîmé ou ne correspond à aucun tournoi du site. Demande à ton pote de te le renvoyer.</p><p style="margin-top:14px"><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
 }
 async function demarrer() {
   const L = lire(), art = (A.ARTISTES || []).find(x => x.fichier && x.id === L.a);

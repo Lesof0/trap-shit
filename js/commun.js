@@ -106,6 +106,7 @@ const store = {
 // ---- artistes ----
 // data/artistes.js remplit APPRAP.ARTISTES (les cartes de l'accueil).
 // Chaque fichier data/<artiste>.js appelle APPRAP.ajouterArtiste({...}).
+// « mot » : ce qu'on classe, au singulier (« son » par défaut, « projet » pour des albums ; un nom masculin, pluriel en -s).
 const DONNEES = {}, attente = {};
 function ajouterArtiste(def) {
   const yt = def.youtube || {};
@@ -117,10 +118,11 @@ function ajouterArtiste(def) {
   brut.forEach(s => {
     if (!s || !ID_OK.test(s.id) || parId[s.id]) return console.warn('Trap-Shit : son ignoré (id absent, invalide ou en double)', s && s.id);
     const o = { id: s.id, t: String(s.t || s.id), c: String(s.c || ''), k: String(s.k || ''), p: String(s.p || ''), d: String(s.d || ''),
-      am: /^[\w%.-]+\/\d+(\?i=\d+)?$/.test(s.am || '') ? s.am : '', yt: /^[\w-]{11}$/.test(s.yt || '') ? s.yt : '' };
+      am: /^[\w%.-]+\/\d+(\?i=\d+)?$/.test(s.am || '') ? s.am : '', yt: /^[\w-]{11}$/.test(s.yt || '') ? s.yt : '',
+      img: /^[\w-]+(\/[\w.-]+)+$/.test(s.img || '') ? s.img : '', n: Number.isInteger(s.n) && s.n > 0 ? s.n : 0 };
     parId[o.id] = o; sons.push(o);
   });
-  DONNEES[def.id] = { ...def, sons, parId, types: def.types || {},
+  DONNEES[def.id] = { ...def, sons, parId, types: def.types || {}, mot: def.mot || 'son',
     popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]) };
 }
 function chargerArtiste(id) {

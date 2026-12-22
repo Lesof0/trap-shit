@@ -21,6 +21,7 @@ js/compte.js          page Compte
 js/duels.js           moteur (tri fusion + vérification finale) et vues Duel / Classements / Choix / Sons / Réglages
 data/artistes.js      la liste des cartes de l'accueil
 data/huntrill.js      les sons de Huntrill (un fichier par artiste)
+data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)
 supabase/schema.sql   la table « parties » et ses règles d'accès (RLS)
 ```
 
