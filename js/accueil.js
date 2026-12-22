@@ -21,7 +21,7 @@ function ouvrir(id) {
   dlg.showModal();
   A.chargerArtiste(id).then(ART => {
     const n = ART.sons.length - ART.exclusParDefaut.length, mots = ART.mot + 's';
-    st.info = `${n} ${mots} sélectionnés sur ${ART.sons.length}, environ ${A.estimation(n)} duels par personne. La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
+    st.info = `${n} ${mots} sélectionnés sur ${ART.sons.length}, environ ${A.estimation(n, true, A.TOP)} duels par personne.${A.estCourt(n, A.TOP) ? ` Ton top ${A.TOP} est exact, la suite est rangée en groupes ex aequo.` : ''} La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
   }, () => { st.info = 'Impossible de charger ce tournoi.'; })
     .then(() => { const el = dlg.querySelector('.dinfo'); if (el) el.textContent = st.info; });
 }

@@ -38,6 +38,7 @@ function cfgPropre(c) {
   const liste = (v, re, max) => Array.isArray(v) ? v.filter(x => typeof x === 'string' && re.test(x)).slice(0, max) : undefined;
   return { seeding: c.seeding === 'random' ? 'random' : 'pop', rseed: Number.isFinite(c.rseed) ? c.rseed : 1, verif: c.verif !== false,
     excluded: liste(c.excluded, ID_OK, 2000), present: liste(c.present, /^j\d{1,2}$/, MAX_JOUEURS),
+    top: Number.isInteger(c.top) && c.top >= 5 && c.top <= 100 ? c.top : 0,
     vu: Number.isInteger(c.vu) && c.vu > 0 ? c.vu : undefined };
 }
 function nettoyer(p) {
@@ -72,11 +73,14 @@ function verifierPseudo(s) {
 }
 // Le compte connecté sur ce navigateur ({id, email, pseudo}) ou null. Tenu à jour par js/nuage.js.
 const compte = () => { const c = local.get('apprap-compte', null); return c && typeof c.id === 'string' ? c : null; };
+// Partie rapide (cfg.top) : les TOP premières places sont exactes, la suite est rangée en groupes ex aequo.
+// Les parties d'avant (sans cfg.top) restent complètes.
+const TOP = 20;
 function nouvellePartie(artiste, noms) {
   const t = Date.now(), c = compte();
   return { v: 1, id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8), artiste,
     joueurs: noms.slice(0, MAX_JOUEURS).map((n, i) => ({ id: 'j' + (i + 1), nom: String(n).trim().slice(0, MAX_NOM), couleur: COULEURS[i] })),
-    cfg: null, choix: {}, creee: t, maj: t, rev: t, compte: c ? c.id : null, resume: { choix: 0, fini: false } };
+    cfg: { top: TOP }, choix: {}, creee: t, maj: t, rev: t, compte: c ? c.id : null, resume: { choix: 0, fini: false } };
 }
 // Parties visibles ici : celles sans compte (jouées sans être connecté) et celles du compte connecté.
 const visible = p => !!p && (p.compte === null || (compte() || {}).id === p.compte);
@@ -141,15 +145,40 @@ function chargerArtiste(id) {
     document.head.appendChild(s);
   }));
 }
-// Nombre de duels attendu pour n sons : tri fusion (~ n·log2(n) − 1,25n) + vérification finale (~ 1 par son)
 // lien « Comparer avec un pote » : tout est dans le lien (#…), rien n'est envoyé à un serveur
-function lienComparer(artiste, nom, ordre) {
+function lienComparer(artiste, nom, ordre, top) {
   const q = new URLSearchParams({ a: artiste, n: String(nom || '').slice(0, MAX_NOM), r: ordre.join('.') });
+  if (top) q.set('t', top);
   return new URL('comparer.html', location.href).href + '#' + q.toString();
 }
-const estimation = (n, verif = true) => n < 2 ? 0 : Math.max(1, Math.round(n * Math.log2(n) - 1.25 * n + (verif ? n * 1.05 : 0)));
+// Place de chaque son d'un classement de n sons : [{ de, a, m }] (de la place « de » à la place « a », m = le milieu).
+// Après les « top » places exactes : groupes ex aequo de 5 jusqu'à la 30e, puis de 10. top = 0 : tout est exact.
+function places(n, top) {
+  const exact = estCourt(n, top) ? top : n, out = [];
+  for (let i = 0; i < exact; i++) out.push({ de: i + 1, a: i + 1, m: i + 1 });
+  for (let i = exact; i < n;) {
+    let t = i < 30 ? 5 : 10; if (n - i - t < 3) t = n - i; // pas de tout petit groupe à la fin
+    for (let j = 0; j < t; j++) out.push({ de: i + 1, a: i + t, m: i + (t + 1) / 2 });
+    i += t;
+  }
+  return out;
+}
+const estCourt = (n, top) => top > 0 && n >= top + 5;
+const libPlace = p => p.de === p.a ? String(p.de) : p.de + '-' + p.a;
+// un classement affiché en liste, avec un intertitre par groupe ex aequo
+const listeTop = (parId, ordre, top) => { const pl = places(ordre.length, top); return `<ol class="tl">${ordre.map((id, i) => {
+  const p = pl[i], eg = p.de !== p.a;
+  return (eg && p.de === i + 1 ? `<li class="palier">Places ${p.de} à ${p.a}, ex aequo</li>` : '') + `<li${eg ? ' class="eg"' : ''}><span>${esc(parId[id].t)}<span class="sub">${esc(parId[id].c)}</span></span></li>`;
+}).join('')}</ol>`; };
+// Nombre de duels attendu pour n sons (mesuré par simulation). Complet : tri fusion (~ n·log2(n) − 1,25n) + vérification (~ 1 par son).
+// Rapide : ~ 2,5 par son, plus de quoi départager le top.
+function estimation(n, verif = true, top = 0) {
+  if (n < 2) return 0;
+  const complet = n * Math.log2(n) - 1.25 * n + (verif ? n * 1.05 : 0);
+  return Math.max(1, Math.round(estCourt(n, top) ? Math.min(complet, 2.55 * n + 1.35 * top + (verif ? top * .9 : 0)) : complet));
+}
 
-const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, lienComparer, ARTISTES: [],
+const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, places, estCourt, libPlace, listeTop, TOP, lienComparer, ARTISTES: [],
   ajoutsDecoches: true, apresSauvegarde: null };
 return api;
 })();

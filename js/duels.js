@@ -50,13 +50,15 @@ const annoncer = t => { const el = document.getElementById('annonce'); if (el) {
 
 function setCfg(c) { cfg = M.cfgPropre(c, ART, IDS); S = M.ordreDepart(ART, cfg); }
 function compute() {
-  const n = S.length, est = Math.max(1, A.estimation(n, cfg.verif)), st = {};
-  for (const p of IDS) st[p] = cfg.present.includes(p) ? M.etat(dec[p], S, cfg.verif) : null;
+  const n = S.length, est = Math.max(1, A.estimation(n, cfg.verif, cfg.top)), st = {};
+  for (const p of IDS) st[p] = cfg.present.includes(p) ? M.etat(dec[p], S, cfg.verif, cfg.top) : null;
   const cnt = new Map();
   for (const p of cfg.present) for (const pr of st[p].pend) { const k = key(pr[0], pr[1]); const c = cnt.get(k) || { pair: pr, who: [] }; c.who.push(p); cnt.set(k, c); }
   if (!curKey || !cnt.has(curKey)) {
-    if (rand && cnt.size) { const ks = [...cnt.keys()]; curKey = ks[Math.floor(Math.random() * ks.length)]; }
-    else { let best = null; for (const [k, c] of cnt) if (!best || c.who.length > best[1].who.length) best = [k, c]; curKey = best ? best[0] : null; }
+    // à tour de rôle ; si cet écran est réservé à un joueur, ses duels d'abord
+    const dernier = {}, faits = {}, moi = me !== 'all' && cfg.present.includes(me) && st[me].pend.length ? [me] : cfg.present;
+    for (const p of moi) { const l = Object.values(stamps[p]); faits[p] = l.length; dernier[p] = l.reduce((m, x) => Math.max(m, x || 0), 0); }
+    curKey = M.prochain(cnt, moi, dernier, faits, rand);
   }
   return { S, n, est, st, cur: curKey ? cnt.get(curKey) : null, left: cnt.size, keys: [...cnt.keys()] };
 }
@@ -165,7 +167,7 @@ function vDuel(T) {
   const warn = FILE ? `<div class="warn">Le lecteur vidéo ne marche pas quand le fichier est ouvert directement (YouTube affiche « erreur 153 »). En local, lance <code>python -m http.server 8000</code> dans le dossier du site, puis ouvre <code>http://localhost:8000</code>.</div>` : '';
   const tools = `<div class="tools"><button class="lien" data-undo="1"><span aria-hidden="true">↶</span> Annuler le dernier choix</button><button class="lien" data-shuffle="1"${T.left < 2 ? ' disabled' : ''}>Autre duel au hasard</button>
     <label class="coche"><input type="checkbox" name="rand" ${rand ? 'checked' : ''}>Toujours au hasard</label></div>
-    <p class="note">${SOLO ? '' : 'Le duel suivant arrive quand tous les concernés ont choisi. '}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
+    <p class="note">${SOLO ? '' : 'Quand vos choix divergent, chacun a ses propres duels, à tour de rôle. Le duel suivant arrive quand tous les concernés ont choisi. '}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
   return roundH(T) + warn + `<section class="ring${votant ? ' vote' : ''}" aria-label="Duel">${coin(a, 0, votant)}<div class="vs" aria-hidden="true">VS</div>${coin(b, 1, votant)}</section>`
     + (votant ? '' : juryH(T)) + tools;
 }
@@ -174,14 +176,21 @@ function vFin(T) {
   if (SOLO || cfg.present.length === 1) {
     const p = cfg.present[0];
     return `<div class="done"><h2>Ton top est tombé</h2>${podiumH(ordre(p, T))}
-      <div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button><a class="ghost" href="#classements">Voir tout le classement</a></div>${compteCta}</div>`;
+      <div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button><a class="ghost" href="#classements">Voir tout le classement</a></div>${suiteH(T)}${compteCta}</div>`;
   }
   return `<div class="done"><h2>Les classements sont prêts</h2><p class="note">Le podium du classement moyen :</p>${podiumH(moyenne(cfg.present, T).map(r => r.id))}
-    <div class="actions"><a class="btn" href="#classements">Voir les classements</a></div>${compteCta}</div>`;
+    <div class="actions"><a class="btn" href="#classements">Voir les classements</a></div>${suiteH(T)}${compteCta}</div>`;
+}
+// partie rapide terminée : proposer de départager aussi les ex aequo
+function suiteH(T) {
+  if (!A.estCourt(T.n, cfg.top)) return '';
+  const fait = Math.max(...cfg.present.map(p => T.st[p].cmp)), encore = Math.max(10, A.estimation(T.n, cfg.verif) - fait);
+  return `<p class="note">Les ${cfg.top} premières places sont exactes, la suite est rangée en groupes ex aequo. <button class="linkish" data-tout="1">Départager aussi la suite</button> (environ ${encore} duels de plus${cfg.present.length > 1 ? ' par personne' : ''}, tes choix sont gardés).</p>`;
 }
 function moyenne(sel, T) {
-  const pos = Object.create(null); sel.forEach(p => ordre(p, T).forEach((id, i) => { (pos[id] = pos[id] || Object.create(null))[p] = i + 1; }));
-  return T.S.map(id => { const r = sel.map(p => pos[id][p]), avg = r.reduce((x, y) => x + y, 0) / r.length; return { id, r, avg, gap: Math.max(...r) - Math.min(...r) }; })
+  // à égalité (partie rapide), un son compte pour la place du milieu de son groupe
+  const pos = Object.create(null), pl = A.places(T.n, cfg.top); sel.forEach(p => ordre(p, T).forEach((id, i) => { (pos[id] = pos[id] || Object.create(null))[p] = pl[i]; }));
+  return T.S.map(id => { const pp = sel.map(p => pos[id][p]), r = pp.map(x => x.m), avg = r.reduce((x, y) => x + y, 0) / r.length; return { id, r, lib: pp.map(A.libPlace), avg, gap: Math.max(...r) - Math.min(...r) }; })
     .sort((x, y) => x.avg - y.avg || x.gap - y.gap);
 }
 function vClassements(T) {
@@ -189,18 +198,18 @@ function vClassements(T) {
   const chips = SOLO ? '' : `<div class="chips"><span class="note" style="margin:0">Afficher :</span>${cfg.present.map(p => `<button class="chip" style="${cv(p)}" data-show="${p}" aria-pressed="${shown.has(p)}">${nm(p)}</button>`).join('')}
     <button class="ghost" data-show="*all">Tout le monde</button><button class="ghost" data-show="*none">Personne</button></div>`;
   if (!sel.length) return chips + `<div class="empty"><h2>Rien d’affiché</h2><p>Touche un prénom pour voir son classement, ou plusieurs pour les comparer.</p></div>`;
-  let html = chips + `<p class="note">${SOLO ? 'Ton classement, construit uniquement avec tes choix.' : 'Un classement par personne, construit uniquement avec ses propres choix.'} Tant qu’il n’est pas fini, il est provisoire (trié par % de duels gagnés).</p>`;
+  let html = chips + `<p class="note">${SOLO ? 'Ton classement, construit uniquement avec tes choix.' : 'Un classement par personne, construit uniquement avec ses propres choix.'} Tant qu’il n’est pas fini, il est provisoire (trié par % de duels gagnés).${A.estCourt(T.n, cfg.top) ? ` Partie rapide : top ${cfg.top} exact, puis des groupes ex aequo rangés avec tes choix. Pour tout départager : onglet Réglages.` : ''}</p>`;
   if (sel.length > 1) {
     const rows = moyenne(sel, T), fin = sel.every(p => T.st[p].done), fort = Math.max(10, T.n * .4);
     html += `<h2 class="sec small">Classement moyen</h2><p class="note">${fin ? '' : 'Au moins un classement n’est pas fini : celui-ci est provisoire. '}Trié par place moyenne ; à égalité, le ${MOT} sur lequel vous êtes le plus d’accord passe devant. L’écart surligné montre un gros désaccord.</p>
     <div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col" class="son">${maj1(MOT)}</th><th scope="col">Moyenne</th>${sel.map(p => `<th scope="col" style="color:${COL[p]}">${nm(p)}</th>`).join('')}<th scope="col">Écart</th></tr></thead>
-    <tbody>${rows.map((r, n) => `<tr><td class="rk">${n + 1}</td><td class="son"><b>${esc(BY[r.id].t)}</b> <span class="sub">${esc(BY[r.id].c)}</span></td><td class="mv">${r.avg.toFixed(1).replace('.', ',')}</td>${r.r.map(x => `<td>${x}</td>`).join('')}<td>${r.gap >= fort ? `<span class="gap">${r.gap}<span class="vh"> (gros désaccord)</span></span>` : r.gap}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${rows.map((r, n) => `<tr><td class="rk">${n + 1}</td><td class="son"><b>${esc(BY[r.id].t)}</b> <span class="sub">${esc(BY[r.id].c)}</span></td><td class="mv">${r.avg.toFixed(1).replace('.', ',')}</td>${r.lib.map(x => `<td>${x}</td>`).join('')}<td>${r.gap >= fort ? `<span class="gap">${Math.round(r.gap)}<span class="vh"> (gros désaccord)</span></span>` : Math.round(r.gap)}</td></tr>`).join('')}</tbody></table></div>
     <h2 class="sec small">Classements de chacun</h2>`;
   }
   html += `<div class="tops${sel.length === 1 ? ' one' : ''}">${sel.map(p => {
     const st = T.st[p];
-    return `<section class="palm" style="${cv(p)}"><header><h3>${nm(p)}</h3><p class="s">${st.done ? 'Définitif · ' + st.cmp + ' choix' : st.phase === 'verif' ? 'Vérification en cours (' + st.pos + '/' + (T.n - 2) + ')' : 'Provisoire · ' + st.cmp + ' choix'}</p></header>
-      <ol class="tl">${ordre(p, T).map(id => `<li><span>${esc(BY[id].t)}<span class="sub">${esc(BY[id].c)}</span></span></li>`).join('')}</ol>
+    return `<section class="palm" style="${cv(p)}"><header><h3>${nm(p)}</h3><p class="s">${st.done ? 'Définitif · ' + st.cmp + ' choix' : st.phase === 'verif' ? 'Vérification en cours (' + st.pos + '/' + st.verifs + ')' : 'Provisoire · ' + st.cmp + ' choix'}</p></header>
+      ${A.listeTop(BY, ordre(p, T), cfg.top)}
       ${st.done ? `<div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button></div>` : ''}</section>`;
   }).join('')}</div>`;
   return html;
@@ -226,7 +235,7 @@ function filtrer() {
   });
   document.getElementById('aucun').textContent = q || seuls ? `${n} ${n > 1 ? MOTS : MOT} dans la liste` : '';
 }
-const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif)} choix par personne.`;
+const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif, cfg.top)} choix par personne.`;
 function vSons() {
   if (!draft) draft = new Set(cfg.excluded);
   const groups = {}; for (const s of SONGS) (groups[s.p] = groups[s.p] || []).push(s);
@@ -240,6 +249,7 @@ function opt(name, val, cur, label, type = 'radio') { return `<label class="opt"
 function vReglages(T) {
   return `${SOLO ? '' : `<div class="panel"><h3>Cet écran</h3><div class="row">${opt('me', 'all', me === 'all', 'Tous les joueurs')}${IDS.map(p => opt('me', p, me === p, 'Seulement ' + nm(p))).join('')}</div><p class="note" style="margin:-4px 0 0">Ne concerne que cet appareil. Avec « Seulement… », on vote en touchant directement l’affiche.</p></div>`}
   <div class="panel">${SONGS.some(s => s.yt) ? `<h3>Lecteur intégré</h3><div class="row">${opt('src', 'yt', src === 'yt', 'YouTube (clip ou son)')}${opt('src', 'am', src === 'am', 'Apple Music')}</div>` : ''}
+  <h3>Longueur de la partie</h3><div class="row">${opt('top', 'non', cfg.top > 0, `Rapide : top ${cfg.top || A.TOP} exact, puis des groupes ex aequo (environ ${A.estimation(T.n, cfg.verif, cfg.top || A.TOP)} duels)`)}${opt('top', 'oui', !cfg.top, `Complète : tout est départagé (environ ${A.estimation(T.n, cfg.verif)} duels)`)}</div><p class="note" style="margin:-4px 0 12px">Se change à tout moment sans perdre les choix.</p>
   <h3>Vérification finale</h3><div class="row">${opt('verif', 'on', cfg.verif, 'Oui : chaque ' + MOT + ' affronte son voisin du dessus à la fin')}${opt('verif', 'off', !cfg.verif, 'Non')}</div><p class="note" style="margin:-4px 0 12px">Rattrape les choix « pas logiques » (A bat B, B bat C, mais C bat A). Se change à tout moment sans perdre les choix.</p>
   ${SOLO ? '' : `<h3>Qui joue</h3><div class="row">${IDS.map(p => opt('present', p, cfg.present.includes(p), nm(p), 'checkbox')).join('')}</div><p class="note" style="margin:-4px 0 0">Un joueur décoché garde ses choix : recoche-le et il reprend où il en était.</p>`}</div>
   <div class="panel"><h3>${SOLO ? 'Ton prénom' : 'Prénoms'}</h3><div class="row">${J.map((j, i) => `<label class="fld nmf" style="${cv(j.id)}">${SOLO ? 'Prénom' : 'Joueur ' + (i + 1)}<input data-rename="${j.id}" maxlength="${A.MAX_NOM}" value="${esc(j.nom)}"></label>`).join('')}</div></div>
@@ -257,7 +267,7 @@ function render(T) {
   document.querySelectorAll('#nav a').forEach(a => { const on = a.getAttribute('href') === '#' + r; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.getElementById('progs').innerHTML = cfg.present.map(p => {
     const st = T.st[p], pc = st.done ? 1 : Math.min(.99, st.cmp / T.est);
-    return `<div class="pg" style="${cv(p)}"><b>${nm(p)}</b> · ${st.done ? 'terminé ✓' : st.cmp + ' / ~' + T.est + (st.phase === 'verif' ? ' · vérif ' + st.pos + '/' + (T.n - 2) : '')}<div class="bar"><div style="--p:${pc}"></div></div></div>`;
+    return `<div class="pg" style="${cv(p)}"><b>${nm(p)}</b> · ${st.done ? 'terminé ✓' : st.cmp + ' / ~' + T.est + (st.phase === 'verif' ? ' · vérif ' + st.pos + '/' + st.verifs : '')}<div class="bar"><div style="--p:${pc}"></div></div></div>`;
   }).join('');
   const pair = r === 'duel' && T.cur ? curKey : '';
   // même duel : on ne touche qu'aux pupitres, pour ne pas couper la vidéo en cours
@@ -296,7 +306,7 @@ function voter(p, s) {
 }
 function partager(p) {
   const T = compute(), st = T.st[p]; if (!st || !st.done) return;
-  const url = A.lienComparer(partie.artiste, NOM[p], ordre(p, T));
+  const url = A.lienComparer(partie.artiste, NOM[p], ordre(p, T), cfg.top);
   const titre = `Le top ${ART.nom} de ${NOM[p]}`;
   if (navigator.share) { navigator.share({ title: titre, text: titre + ' sur Trap-Shit : compare avec le tien.', url }).catch(() => {}); return; }
   const fin = ok => { annoncer(ok ? 'Lien copié : envoie-le à tes potes.' : ''); if (!ok) window.prompt('Copie ce lien et envoie-le à tes potes :', url);
@@ -315,6 +325,7 @@ document.addEventListener('click', e => {
   else if (d.shuffle) { const ks = compute().keys.filter(k => k !== curKey); if (ks.length) { curKey = ks[Math.floor(Math.random() * ks.length)]; render(); } }
   else if (d.who) { who = d.who; render(); }
   else if (d.partager) partager(d.partager);
+  else if (d.tout) { saveCfg({ ...cfg, top: 0 }); const r = view.querySelector('#round'); if (r) r.focus(); }
   else if (d.fix) {
     const f = d.fix.split('|'), p = f[0], k = f[1] + '|' + f[2], w = f[3];
     if (dec[p] && dec[p][k] && dec[p][k] !== w && k.split('|').includes(w)) {
@@ -356,6 +367,7 @@ document.addEventListener('change', e => {
   else if (i.name === 'me') { me = i.value; local.set('apprap-ecran-' + partie.id, me); }
   else if (i.name === 'src') { src = i.value; local.set('apprap-src', src); }
   else if (i.name === 'verif') { saveCfg({ ...cfg, verif: i.value === 'on' }); const again = view.querySelector(`input[name=verif][value=${i.value}]`); if (again) again.focus(); }
+  else if (i.name === 'top') { saveCfg({ ...cfg, top: i.value === 'oui' ? 0 : A.TOP }); const again = view.querySelector(`input[name=top][value=${i.value}]`); if (again) again.focus(); }
   else if (i.name === 'rand') { rand = i.checked; local.set('apprap-rand', rand); }
   else if (i.name === 'present') {
     const pres = [...document.querySelectorAll('input[name=present]:checked')].map(x => x.value);

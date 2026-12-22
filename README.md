@@ -1,6 +1,8 @@
 # Trap-Shit
 
-Classer tous les sons d'un artiste avec des duels « un son contre un autre ». Chaque joueur obtient son propre classement, complet et exact ; à plusieurs, un classement moyen en plus.
+Classer tous les sons d'un artiste avec des duels « un son contre un autre ». Chaque joueur obtient son propre classement ; à plusieurs, un classement moyen en plus.
+
+Partie rapide (par défaut, `cfg.top = 20`) : le top 20 est exact, la suite est rangée en groupes ex aequo. Partie complète (`cfg.top = 0`, et toutes les parties créées avant ce mode) : tout est départagé. On passe de l'une à l'autre dans Réglages sans perdre de choix.
 
 Site statique : HTML, CSS et JavaScript classique. Aucune dépendance, aucune étape de build.
 
