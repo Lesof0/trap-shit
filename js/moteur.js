@@ -130,16 +130,22 @@ function provisoire(d, S, st) {
 }
 
 // À plusieurs : quel duel jouer ensuite ? « duels » : Map paire → { pair, who }, « joueurs » : ceux qui jouent,
-// « dernier » et « faits » : pour chacun, l'heure de son dernier choix et son nombre de choix.
-// On joue à tour de rôle : la main va à celui qui n'a pas choisi depuis le plus longtemps, et parmi ses duels
-// on prend celui qui concerne le plus de monde (ou un au hasard). Sans ça, le premier joueur enchaîne tous les siens.
-function prochain(duels, joueurs, dernier, faits, hasard) {
-  const attend = joueurs.filter(p => { for (const c of duels.values()) if (c.who.includes(p)) return true; return false; });
-  if (!attend.length) return null;
-  const p = attend.reduce((x, y) => dernier[y] < dernier[x] || dernier[y] === dernier[x] && faits[y] < faits[x] ? y : x);
+// « dernier » : l'heure du dernier choix de chacun, « tour » : { p, n } renvoyé par l'appel précédent (vide au début).
+// Chacun joue TOUR duels, puis la main passe au joueur suivant qui en a encore. Sans ça, le premier enchaîne tous les siens.
+// Parmi les duels du joueur qui a la main, on prend celui qui concerne le plus de monde (ou un au hasard).
+const TOUR = 5;
+function prochain(duels, joueurs, dernier, tour, hasard) {
+  const concerne = new Set(); for (const c of duels.values()) c.who.forEach(p => concerne.add(p));
+  const attend = joueurs.filter(p => concerne.has(p));
+  if (!attend.length) return { k: null, p: null, n: 0 };
+  let { p, n } = tour; const i = joueurs.indexOf(p);
+  if (!attend.includes(p) || (n >= TOUR && attend.length > 1)) {
+    p = i < 0 ? attend.reduce((x, y) => dernier[y] < dernier[x] ? y : x) : [...joueurs.slice(i + 1), ...joueurs.slice(0, i)].find(x => concerne.has(x));
+    n = 0;
+  }
   const siens = [...duels].filter(([, c]) => c.who.includes(p));
-  if (hasard) return siens[Math.floor(Math.random() * siens.length)][0];
-  return siens.reduce((x, y) => y[1].who.length > x[1].who.length ? y : x)[0];
+  const k = (hasard ? siens[Math.floor(Math.random() * siens.length)] : siens.reduce((x, y) => y[1].who.length > x[1].who.length ? y : x))[0];
+  return { k, p, n: n + 1, seul: attend.length === 1 };
 }
 
 // choix enregistrés d'un joueur → { 'a|b': gagnant } (en ignorant ce qui ne correspond à aucun son)
@@ -161,5 +167,5 @@ function classements(partie, ART) {
   });
 }
 
-A.moteur = { key, cfgPropre, ordreDepart, etat, provisoire, prochain, decisions, classements };
+A.moteur = { TOUR, key, cfgPropre, ordreDepart, etat, provisoire, prochain, decisions, classements };
 })();

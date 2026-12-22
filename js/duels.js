@@ -38,7 +38,7 @@ majJoueurs();
 const nm = p => esc(NOM[p]), cv = p => `--c:${COL[p]}`, key = M.key;
 const FILE = location.protocol === 'file:';
 const ROUTES = ['classements', 'choix', 'sons', 'reglages'];
-let cfg = null, S = [], dec = {}, stamps = {}, curKey = null, draft = null, playing = null, who = null;
+let cfg = null, S = [], dec = {}, stamps = {}, curKey = null, tour = {}, draft = null, playing = null, who = null;
 let me = local.get('apprap-ecran-' + partie.id, 'all'), rand = local.get('apprap-rand', false), src = local.get('apprap-src', 'yt');
 if (me !== 'all' && !IDS.includes(me)) me = 'all';
 const shown = new Set(SOLO ? IDS : []);
@@ -55,10 +55,10 @@ function compute() {
   const cnt = new Map();
   for (const p of cfg.present) for (const pr of st[p].pend) { const k = key(pr[0], pr[1]); const c = cnt.get(k) || { pair: pr, who: [] }; c.who.push(p); cnt.set(k, c); }
   if (!curKey || !cnt.has(curKey)) {
-    // à tour de rôle ; si cet écran est réservé à un joueur, ses duels d'abord
-    const dernier = {}, faits = {}, moi = me !== 'all' && cfg.present.includes(me) && st[me].pend.length ? [me] : cfg.present;
-    for (const p of moi) { const l = Object.values(stamps[p]); faits[p] = l.length; dernier[p] = l.reduce((m, x) => Math.max(m, x || 0), 0); }
-    curKey = M.prochain(cnt, moi, dernier, faits, rand);
+    // par tours de quelques duels ; si cet écran est réservé à un joueur, ses duels d'abord
+    const dernier = {}, moi = me !== 'all' && cfg.present.includes(me) && st[me].pend.length ? [me] : cfg.present;
+    for (const p of moi) dernier[p] = Object.values(stamps[p]).reduce((m, x) => Math.max(m, x || 0), 0);
+    tour = M.prochain(cnt, moi, dernier, tour, rand); curKey = tour.k;
   }
   return { S, n, est, st, cur: curKey ? cnt.get(curKey) : null, left: cnt.size, keys: [...cnt.keys()] };
 }
@@ -138,7 +138,9 @@ function roundH(T) {
   if (SOLO) t = vf.length ? 'Vérification finale' : 'Duel';
   else t = vf.length === m.who.length ? 'Vérification finale pour ' + names(vf)
     : (vf.length ? 'Vérification pour ' + names(vf) + ' · ' : '') + 'Duel pour ' + (m.who.length === cfg.present.length ? 'tout le monde' : names(m.who));
-  return `<p class="round" id="round" tabindex="-1">${t}<span>encore ${T.left} duel${T.left > 1 ? 's' : ''} ouvert${T.left > 1 ? 's' : ''} à ce tour</span></p>`;
+  // où en est le joueur dans son tour (sauf s'il ne reste que lui, ou si le duel est pour plusieurs)
+  if (!SOLO && !tour.seul && m.who.length === 1 && m.who[0] === tour.p && tour.n <= M.TOUR) t += ` · ${tour.n} sur ${M.TOUR}`;
+  return `<p class="round" id="round" tabindex="-1">${t}<span>encore ${T.left} duel${T.left > 1 ? 's' : ''} possible${T.left > 1 ? 's' : ''} maintenant</span></p>`;
 }
 // sur cet écran, une seule personne doit choisir ? alors on vote en touchant l'affiche
 function votantUnique(T) {
@@ -167,7 +169,7 @@ function vDuel(T) {
   const warn = FILE ? `<div class="warn">Le lecteur vidéo ne marche pas quand le fichier est ouvert directement (YouTube affiche « erreur 153 »). En local, lance <code>python -m http.server 8000</code> dans le dossier du site, puis ouvre <code>http://localhost:8000</code>.</div>` : '';
   const tools = `<div class="tools"><button class="lien" data-undo="1"><span aria-hidden="true">↶</span> Annuler le dernier choix</button><button class="lien" data-shuffle="1"${T.left < 2 ? ' disabled' : ''}>Autre duel au hasard</button>
     <label class="coche"><input type="checkbox" name="rand" ${rand ? 'checked' : ''}>Toujours au hasard</label></div>
-    <p class="note">${SOLO ? '' : 'Quand vos choix divergent, chacun a ses propres duels, à tour de rôle. Le duel suivant arrive quand tous les concernés ont choisi. '}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
+    <p class="note">${SOLO ? '' : `Quand vos choix divergent, chacun a ses propres duels, par tours de ${M.TOUR}. Le duel suivant arrive quand tous les concernés ont choisi. `}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
   return roundH(T) + warn + `<section class="ring${votant ? ' vote' : ''}" aria-label="Duel">${coin(a, 0, votant)}<div class="vs" aria-hidden="true">VS</div>${coin(b, 1, votant)}</section>`
     + (votant ? '' : juryH(T)) + tools;
 }
@@ -345,7 +347,7 @@ document.addEventListener('click', e => {
   else if (d.undo) {
     const inS = new Set(S); let best = null;
     for (const p of cfg.present) for (const k in stamps[p]) { const [x, y] = k.split('|'); if (inS.has(x) && inS.has(y) && (!best || stamps[p][k] > best[2])) best = [p, k, stamps[p][k]]; }
-    if (best) { delete dec[best[0]][best[1]]; delete stamps[best[0]][best[1]]; curKey = best[1]; const T = render(); ensuite(() => save(T)); annoncer('Dernier choix annulé.'); }
+    if (best) { delete dec[best[0]][best[1]]; delete stamps[best[0]][best[1]]; curKey = best[1]; tour = { ...tour, n: Math.max(0, (tour.n || 0) - 1) }; const T = render(); ensuite(() => save(T)); annoncer('Dernier choix annulé.'); }
   }
   else if (d.apply) { saveCfg({ ...cfg, excluded: [...draft] }); draft = null; location.hash = '#duel'; }
   else if (d.newrun) {
