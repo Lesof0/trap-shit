@@ -4,7 +4,7 @@
 APPRAP.ajouterArtiste({
 id: 'zola',
 nom: 'Zola',
-depuis: '2018',
+depuis: '2017',
 sources: 'Apple Music, Deezer, YouTube',
 types: {"s": "Solo", "g": "Zola + invités", "f": "Feat / collab"},
 
@@ -99,17 +99,26 @@ sons: [
 ["laguitaresuitlam","La guitare suit la mélo","Dadju & Zola","f","Cullinan (Gelée Royale 1 & 2) (Dadju)","2023-03-17","la-guitare-suit-la-m%C3%A9lo/1709090027?i=1709090030","SqWXnT85W7Y"],
 ["sule","Süle","Zed ft. Zola & Kore","f","Malcom (Zed)","2024-05-31","s%C3%BCle-feat-zola-kore/1785645808?i=1785646304","lOvD30zP3hg"],
 ["silence","Silence","Fasco Fleex ft. Zola","f","Mr.Coach (Fasco Fleex)","2025-02-19","silence-feat-zola/1797964757?i=1797965091","uowov4y24D4"],
+// Ajoutés le 23/12/2026 depuis la chaîne YouTube. Le 2 final : ils arrivent décochés dans les parties déjà commencées.
+["bellesfemmes","Belles femmes","Zola","s","Sur YouTube","2017-11-03","","TzECmqe61_g",2],
+["crualloicizolask","Cru (Alloicizolaski3)","Zola ft. Key Largo","g","Sur YouTube","2017-08-18","","ora6XdjxC7A",2],
+["miawallace","Mia Wallace","Zola","s","Sur YouTube","2017-09-01","","c_Yl8nRo9aU",2],
+["sharif","Sharif","Zola","s","Sur YouTube","2017-12-18","","24kq0B9wjQw",2],
+["kalahalloicizola","Kalah (Alloicizolaski2)","Zola ft. No Name","g","Sur YouTube","2017-06-03","","HUfPcccFAYg",2],
+["blizzardalloiciz","Blizzard (Alloicizolaski)","Zola ft. LaSkiiz","g","Sur YouTube","2017-03-10","","Xa-DNelRBlo",2],
 ],
 
 // Ordre de départ « popularité » : streams (Deezer) et vues YouTube, à parts égales
 popularite: [
-  "amber", "papers", "tempsentemps", "californiagirl", "9113", "astroboy", "madame", "l1l2", "ouaisouais",
-  "toutelajournee", "wow", "netflixchill", "badbi", "extasy", "coeurdeice", "allersansretour", "papillon",
-  "envie7vie", "fuckboi", "sanchez", "brobro", "laguitaresuitlam", "honey", "765", "ghinighini", "amirijeans",
-  "babyboy", "vista", "zolabeille", "nochey", "kinshasa", "dual", "cartierpanthere", "scarface",
-  "bruluresindienne", "sule", "majolie", "alloicizolaski4", "club", "gants", "mula", "guap", "adelanto",
-  "parano", "mojo", "booskarocket", "papel", "jamais", "cotehublot", "unbillet", "bernardtapie",
-  "polloshermanos", "lespuristes", "bal", "booskasten", "danslanuit", "slime", "cicatrices", "freresennemis",
+  "amber", "papers", "tempsentemps", "californiagirl", "9113", "astroboy", "madame", "l1l2",
+  "ouaisouais", "toutelajournee", "wow", "netflixchill", "badbi", "extasy", "coeurdeice",
+  "allersansretour", "papillon", "envie7vie", "fuckboi", "bellesfemmes", "sanchez", "brobro",
+  "laguitaresuitlam", "honey", "crualloicizolask", "765", "ghinighini", "amirijeans", "miawallace",
+  "babyboy", "vista", "zolabeille", "nochey", "kinshasa", "sharif", "dual", "cartierpanthere",
+  "scarface", "bruluresindienne", "sule", "majolie", "alloicizolaski4", "club", "gants", "mula",
+  "guap", "adelanto", "parano", "mojo", "kalahalloicizola", "booskarocket", "papel",
+  "blizzardalloiciz", "jamais", "cotehublot", "unbillet", "bernardtapie", "polloshermanos",
+  "lespuristes", "bal", "booskasten", "danslanuit", "slime", "cicatrices", "freresennemis",
   "deslematin", "pistou", "spidermanfreesty", "zaza", "mexicana", "kobe", "lesauveur", "lalumiere",
   "rouletterusse", "cestnon", "moneytrain", "frosties", "mauvaischoix", "larmoire", "tlma",
   "nikeairfreestyle", "electro", "cachecash", "gorgeepourlesmor", "lamaindanslesac", "tuconnaislgang",
@@ -120,11 +129,12 @@ popularite: [
 // Sélection par défaut : 52 sons (les plus écoutés, avec un minimum par album) ; les autres sont décochés au départ
 exclusParDefaut: [
   "cicatrices", "bal", "lesauveur", "pistou", "tlma", "moneytrain", "tuconnaislgang", "cachecash",
-  "lespuristes", "mauvaischoix", "larmoire", "frosties", "zaza", "gorgeepourlesmor", "electro", "makeup",
-  "lalumiere", "finishhim", "cauchemarfreesty", "gasfreestyleskyr", "nikeairfreestyle", "aderallfreestyle",
-  "ballas", "urgence", "sku", "slime", "deslematin", "cestnon", "mexicana", "rouletterusse", "danslanuit",
-  "freresennemis", "cafe", "lamaindanslesac", "spidermanfreesty", "booskasten", "kobe", "silence",
+  "lespuristes", "mauvaischoix", "larmoire", "frosties", "zaza", "gorgeepourlesmor", "electro",
+  "makeup", "lalumiere", "finishhim", "cauchemarfreesty", "gasfreestyleskyr", "nikeairfreestyle",
+  "aderallfreestyle", "ballas", "urgence", "sku", "slime", "deslematin", "cestnon", "mexicana",
+  "rouletterusse", "danslanuit", "freresennemis", "cafe", "lamaindanslesac", "spidermanfreesty",
+  "booskasten", "kobe", "silence", "kalahalloicizola", "blizzardalloiciz",
 ],
 
-noteExclus: 'Pas dans la liste : les remixes, les lives, les interludes et les inédits absents des plateformes.'
+noteExclus: 'Pas dans la liste : les remixes, les lives, les interludes et les inédits jamais sortis officiellement.'
 });

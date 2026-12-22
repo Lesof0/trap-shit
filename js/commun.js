@@ -118,7 +118,7 @@ const DONNEES = {}, attente = {};
 function ajouterArtiste(def) {
   const yt = def.youtube || {};
   const brut = def.sons.map(r => Array.isArray(r)
-    ? { id: r[0], t: r[1], c: r[2], k: r[3], p: r[4], d: r[5], am: r[6], yt: r[7] || yt[r[0]] }
+    ? { id: r[0], t: r[1], c: r[2], k: r[3], p: r[4], d: r[5], am: r[6], yt: r[7] || yt[r[0]], v: r[8] }
     : { ...r, yt: r.yt || yt[r.id] });
   // les liens et identifiants vont dans des attributs HTML : on ne garde que des formats sûrs
   const parId = Object.create(null), sons = [];
