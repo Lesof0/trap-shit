@@ -265,6 +265,7 @@ td.son,th.son{text-align:left;white-space:normal;min-width:180px}
 ol.hist{padding-left:48px;margin:12px 0 0;display:grid;gap:8px;max-width:780px}ol.hist li::marker{color:var(--mute);font-size:14px;font-weight:700}
 ol.hist li{content-visibility:auto;contain-intrinsic-size:auto 56px}
 ol.hist .ch{margin:0}ol.hist .ch button{min-height:48px;padding:8px 12px}
+.tous{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .filtre{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin-top:16px}.filtre .fld{flex:1 1 280px;margin:0}
 .song[hidden],.proj[hidden]{display:none}
 .proj{margin-top:20px}.proj h3{margin:0 0 6px;font-size:26px}.proj h3 span{color:var(--mute);font:400 15px Archivo,sans-serif}

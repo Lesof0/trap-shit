@@ -236,14 +236,29 @@ function filtrer() {
     g.hidden = !vus; n += vus;
   });
   document.getElementById('aucun').textContent = q || seuls ? `${n} ${n > 1 ? MOTS : MOT} dans la liste` : '';
+  // avec un filtre, les deux boutons ne touchent que ce qui est affiché
+  view.querySelectorAll('[data-tous]').forEach(b => { b.textContent = libTous(b.dataset.tous === '1', q || seuls); });
 }
+const libTous = (oui, filtre) => (oui ? 'Tout cocher' : 'Tout décocher') + (filtre ? ' dans cette liste' : '');
 const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif, cfg.top)} choix par personne.`;
+// après un changement de coches : le bouton Appliquer et le résumé
+function majSons() {
+  const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons');
+  if (ap) { ap.disabled = n < 2; ap.textContent = `Appliquer (${n} ${n > 1 ? MOTS : MOT})`; }
+  if (info) info.innerHTML = n < 2 ? `Coche au moins 2 ${MOTS}.` : resumeSons(n);
+}
+function cocherTous(oui) {
+  view.querySelectorAll('.song:not([hidden]) input[data-inc]').forEach(c => { c.checked = oui; if (oui) draft.delete(c.dataset.inc); else draft.add(c.dataset.inc); });
+  majSons(); if (document.getElementById('cherche')) filtrer();
+  annoncer(`${SONGS.length - draft.size} ${MOTS} cochés`);
+}
 function vSons() {
   if (!draft) draft = new Set(cfg.excluded);
   const groups = {}; for (const s of SONGS) (groups[s.p] = groups[s.p] || []).push(s);
   const n = SONGS.length - draft.size;
   return `<p class="note">${SONGS.length} ${MOTS} depuis ${esc(ART.depuis || '')}${ART.sources ? ' (sources : ' + esc(ART.sources) + ')' : ''}. Décoche ce que vous ne voulez pas classer, puis applique. Les choix déjà faits sont gardés : un ${MOT} retiré puis remis retrouve ses duels.${ART.noteExclus ? ' ' + esc(ART.noteExclus) : ''}</p>
   ${SONGS.length > 100 ? `<div class="filtre"><label class="fld">Chercher un titre ou un artiste<input type="search" id="cherche" autocomplete="off"></label><label class="coche"><input type="checkbox" id="coches">Voir seulement ce qui est coché</label></div><p class="note" id="aucun" role="status"></p>` : ''}
+  <div class="tous"><button class="ghost" type="button" data-tous="1">${libTous(true)}</button><button class="ghost" type="button" data-tous="0">${libTous(false)}</button></div>
   ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${MOT === 'son' ? [...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ') + ' · ' : ''}${ss.length} ${ss.length > 1 ? MOTS : MOT}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)}${KIND[s.k] ? ' · ' + esc(KIND[s.k]) : ''}</span></span></label>`).join('')}</div>`).join('')}
   <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} ${MOTS})</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span></div>`;
 }
@@ -349,6 +364,7 @@ document.addEventListener('click', e => {
     for (const p of cfg.present) for (const k in stamps[p]) { const [x, y] = k.split('|'); if (inS.has(x) && inS.has(y) && (!best || stamps[p][k] > best[2])) best = [p, k, stamps[p][k]]; }
     if (best) { delete dec[best[0]][best[1]]; delete stamps[best[0]][best[1]]; curKey = best[1]; tour = { ...tour, n: Math.max(0, (tour.n || 0) - 1) }; const T = render(); ensuite(() => save(T)); annoncer('Dernier choix annulé.'); }
   }
+  else if (d.tous) cocherTous(d.tous === '1');
   else if (d.apply) { saveCfg({ ...cfg, excluded: [...draft] }); draft = null; location.hash = '#duel'; }
   else if (d.newrun) {
     if (!confirm('Effacer tous les choix de cette partie et recommencer à zéro ?')) return;
@@ -362,9 +378,7 @@ document.addEventListener('change', e => {
   if (i.id === 'coches') return filtrer();
   if (i.dataset.inc) {
     if (i.checked) draft.delete(i.dataset.inc); else draft.add(i.dataset.inc);
-    const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons');
-    if (ap) { ap.disabled = n < 2; ap.textContent = `Appliquer (${n} ${MOTS})`; }
-    if (info) info.innerHTML = resumeSons(n);
+    majSons();
   }
   else if (i.name === 'me') { me = i.value; local.set('apprap-ecran-' + partie.id, me); }
   else if (i.name === 'src') { src = i.value; local.set('apprap-src', src); }
