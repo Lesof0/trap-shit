@@ -4,44 +4,51 @@
 const J = window.MJ, A = J.A, esc = J.esc, vue = J.vue;
 
 // ---- relie deux rappeurs ----
-let nivRelie = 'connus';
-J.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '460 artistes · 2 min',
+let nivRelie = 'connus', memoGraphe = null;
+// qui a fait un son avec qui, et les chemins les plus courts
+function graphe(F, R) {
+  const V = F.noms.map(() => new Map());
+  for (let i = 0; i < F.liens.length; i += 3) { const [a, b, t] = F.liens.slice(i, i + 3); V[a].set(b, F.titres[t]); V[b].set(a, F.titres[t]); }
+  const fiches = new Map(R.map(p => [J.plat(p[0]), p])), tete = (n, c) => J.photo(fiches.get(J.plat(F.noms[n])), c);
+  // étapes jusqu'à « but » depuis chaque artiste
+  const distances = but => { const d = Array(V.length).fill(-1); d[but] = 0; for (let f = [but]; f.length;) { const g = []; f.forEach(x => V[x].forEach((_, y) => { if (d[y] < 0) { d[y] = d[x] + 1; g.push(y); } })); f = g; } return d; };
+  const court = (de, d) => { const c = [de]; while (d[c[c.length - 1]] > 0) { const x = c[c.length - 1]; c.push(J.melange([...V[x].keys()].filter(y => d[y] === d[x] - 1))[0]); } return c; };
+  const chaineH = (c, but, fini) => `<ol class="chaine">${c.map((n, i) => `${i ? `<li class="lien-son">${esc(V[c[i - 1]].get(n))}</li>` : ''}<li class="maillon">${tete(n, 'mini-tete')}<b>${esc(F.noms[n])}</b></li>`).join('')}${fini ? '' : `<li class="lien-son vide">?</li><li class="maillon but">${tete(but, 'mini-tete')}<b>${esc(F.noms[but])}</b></li>`}</ol>`;
+  // deux rappeurs à 2 ou 3 feats l'un de l'autre
+  const paire = niv => { const choix = F.depart.slice(0, niv === 'connus' ? 40 : F.depart.length); let de, but, d; do { [de, but] = J.melange(choix); d = distances(but); } while (d[de] < 2 || d[de] > 3); return { de, but, d, min: d[de] }; }; // F.depart : du plus suivi au moins suivi
+  return { V, noms: F.noms, distances, court, chaineH, paire, liste: F.noms.map((t, n) => ({ t, n })) };
+}
+J.graphe = () => J.charger('feats', 'rappeurs').then(([F, R]) => memoGraphe = memoGraphe || graphe(F, R));
+// l'écran où on construit sa chaîne « c » ; fini(c) quand le but est atteint, abandon() si on laisse tomber
+J.relier = (G, { c, but, min, max, fini, abandon, libelle, tete }) => {
+  const dessine = msg => {
+    vue(`${tete || ''}${G.chaineH(c, but)}<p class="verdict" role="status">${esc(msg || `Possible avec ${min - 1} personne${min > 2 ? 's' : ''} entre les deux.`)}</p><div id="q-champ"></div>
+      <p class="tools">${c.length > 1 ? '<button class="lien" data-a="retour">Enlever le dernier</button>' : ''}<button class="lien" data-a="abandon">${libelle}</button></p>`, { retour() { c.pop(); dessine(); }, abandon });
+    const der = c[c.length - 1];
+    J.champ(J.scene().querySelector('#q-champ'), G.liste, { label: `Qui a fait un son avec ${G.noms[der]} ?`, aide: 'Écris un nom', quand({ n }) {
+      if (c.includes(n)) return dessine(`${G.noms[n]} est déjà dans la chaîne.`);
+      if (!G.V[der].has(n)) return dessine(`Pas de son de ${G.noms[der]} avec ${G.noms[n]} dans notre liste. Essaie quelqu’un d’autre.`);
+      if (max && n !== but && c.length >= max) return dessine(`${max} feats au maximum : enlève le dernier et cherche plus court.`);
+      c.push(n);
+      if (n !== but && G.V[n].has(but)) c.push(but); // la dernière étape se fait toute seule
+      if (c[c.length - 1] === but) fini(c); else dessine();
+    } });
+  };
+  dessine();
+};
+J.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '1 à 8 joueurs · en ligne · 2 à 10 min',
   regle: 'Va du premier rappeur au second en passant par des gens qui ont fait un son ensemble. Le moins d’étapes possible.',
   ouvrir() {
-    J.avec(J.charger('feats', 'rappeurs'), ([F, R]) => {
-      const V = F.noms.map(() => new Map());
-      for (let i = 0; i < F.liens.length; i += 3) { const [a, b, t] = F.liens.slice(i, i + 3); V[a].set(b, F.titres[t]); V[b].set(a, F.titres[t]); }
-      const fiches = new Map(R.map(p => [J.plat(p[0]), p])), tete = (n, c) => J.photo(fiches.get(J.plat(F.noms[n])), c);
-      // étapes jusqu'à « but » depuis chaque artiste
-      const distances = but => { const d = Array(V.length).fill(-1); d[but] = 0; for (let f = [but]; f.length;) { const g = []; f.forEach(x => V[x].forEach((_, y) => { if (d[y] < 0) { d[y] = d[x] + 1; g.push(y); } })); f = g; } return d; };
-      const court = (de, d) => { const c = [de]; while (d[c[c.length - 1]] > 0) { const x = c[c.length - 1]; c.push(J.melange([...V[x].keys()].filter(y => d[y] === d[x] - 1))[0]); } return c; };
-      const chaineH = (c, but, fini) => `<ol class="chaine">${c.map((n, i) => `${i ? `<li class="lien-son">${esc(V[c[i - 1]].get(n))}</li>` : ''}<li class="maillon">${tete(n, 'mini-tete')}<b>${esc(F.noms[n])}</b></li>`).join('')}${fini ? '' : `<li class="lien-son vide">?</li><li class="maillon but">${tete(but, 'mini-tete')}<b>${esc(F.noms[but])}</b></li>`}</ol>`;
+    const seul = () => J.avec(J.graphe(), G => {
       const lancer = () => {
-        const choix = F.depart.slice(0, nivRelie === 'connus' ? 40 : F.depart.length); // du plus suivi au moins suivi
-        let de, but, d;
-        do { [de, but] = J.melange(choix); d = distances(but); } while (d[de] < 2 || d[de] > 3);
-        const min = d[de], c = [de], liste = F.noms.map((t, n) => ({ t, n }));
-        const dessine = msg => {
-          vue(`${chaineH(c, but)}<p class="verdict" role="status">${esc(msg || `Possible avec ${min - 1} personne${min > 2 ? 's' : ''} entre les deux.`)}</p><div id="q-champ"></div>
-            <p class="tools">${c.length > 1 ? '<button class="lien" data-a="retour">Enlever le dernier</button>' : ''}<button class="lien" data-a="abandon">Voir une solution</button></p>`, {
-            retour() { c.pop(); dessine(); },
-            abandon() { const s = court(de, d); J.fin({ titre: 'Le plus court', corps: chaineH(s, but, true), rejouer: lancer, libelle: 'Deux autres' }); } });
-          const der = c[c.length - 1];
-          J.champ(J.scene().querySelector('#q-champ'), liste, { label: `Qui a fait un son avec ${F.noms[der]} ?`, aide: 'Écris un nom', quand({ n }) {
-            if (c.includes(n)) return dessine(`${F.noms[n]} est déjà dans la chaîne.`);
-            if (!V[der].has(n)) return dessine(`Pas de son de ${F.noms[der]} avec ${F.noms[n]} dans notre liste. Essaie quelqu’un d’autre.`);
-            c.push(n);
-            if (n !== but && V[n].has(but)) c.push(but); // la dernière étape se fait toute seule
-            if (c[c.length - 1] !== but) return dessine();
-            const e = c.length - 1;
-            J.fin({ titre: e === min ? 'Parfait' : 'Reliés !', texte: `${J.pluriel(e, 'feat')} pour les relier${e === min ? ', impossible de faire plus court.' : `, le plus court en demande ${min}.`}`, corps: chaineH(c, but, true), rejouer: lancer, libelle: 'Deux autres' });
-          } });
-        };
-        dessine();
+        const { de, but, d, min } = G.paire(nivRelie);
+        J.relier(G, { c: [de], but, min, libelle: 'Voir une solution', abandon() { J.fin({ titre: 'Le plus court', corps: G.chaineH(G.court(de, d), but, true), rejouer: lancer, libelle: 'Deux autres' }); },
+          fini(c) { const e = c.length - 1; J.fin({ titre: e === min ? 'Parfait' : 'Reliés !', texte: `${J.pluriel(e, 'feat')} pour les relier${e === min ? ', impossible de faire plus court.' : `, le plus court en demande ${min}.`}`, corps: G.chaineH(c, but, true), rejouer: lancer, libelle: 'Deux autres' }); } });
       };
       vue(`<form class="panel dl">${J.radios('niv', 'Qui relier ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], nivRelie)}<div class="dact"><button class="primary">Jouer</button></div></form>`);
       J.scene().querySelector('form').addEventListener('submit', e => { e.preventDefault(); nivRelie = J.lu('niv'); lancer(); });
-    }, this.ouvrir.bind(this));
+    }, seul);
+    J.facons([['Seul', 'Deux rappeurs, autant d’essais que tu veux.', seul], ['En ligne', '5 manches, les deux mêmes rappeurs pour tout le monde. Le moins de feats au total gagne.', () => SALON.creer('relie')]]);
   } });
 
 // ---- le plus de streams ----
@@ -97,7 +104,7 @@ function criteres(arts) {
 const CARTES = A.ARTISTES.filter(a => a.fichier && a.albums !== false);
 async function uneGrille() {
   for (let k = 0; k < 12; k++) {
-    const arts = await Promise.all(J.melange(CARTES).slice(0, 3).map(a => A.chargerArtiste(a.id).then(D => ({ nom: a.nom, sons: D.sons }))));
+    const arts = await Promise.all(J.melange(CARTES).slice(0, 3).map(a => A.chargerArtiste(a.id).then(D => ({ id: a.id, nom: a.nom, sons: D.sons }))));
     const familles = {}, vus = new Set();
     J.melange(criteres(arts)).filter(c => arts.every(a => new Set(a.sons.filter(c[2]).map(s => J.plat(s.t))).size >= (c[0] === 'invite' ? 1 : 4))).forEach(c => { if (!vus.has(c[0])) { vus.add(c[0]); familles[c[0]] = c; } });
     const cols = ['invite', ...J.melange(['annee', 'genre', 'titre', 'lettre'])].map(f => familles[f]).filter(Boolean).slice(0, 3);
@@ -105,8 +112,9 @@ async function uneGrille() {
   }
   throw new Error('grille introuvable');
 }
-J.ajouter({ id: 'grille', nom: 'Morpion', deco: 'X O', infos: '9 cases : trouve un son qui colle à la fois au rappeur et à la colonne.', meta: '9 essais · 5 min',
-  regle: 'Dans chaque case, un son du rappeur de la ligne qui respecte la colonne. 9 essais pour 9 cases, et un son ne sert qu’une fois.',
+J.grille = uneGrille; J.criteres = criteres;
+J.ajouter({ id: 'grille', nom: 'Morpion', deco: 'X O', infos: '9 cases : trouve un son qui colle à la fois au rappeur et à la colonne. Seul, ou à deux pour en aligner 3.', meta: '1 ou 2 joueurs · en ligne · 5 min',
+  regle: 'Dans chaque case, un son du rappeur de la ligne qui respecte la colonne. Un son ne sert qu’une fois.',
   ouvrir() {
     const lancer = () => J.avec(uneGrille(), ({ arts, cols }) => {
       const cases = Array(9).fill(null), pris = new Set(), titres = new Map();
@@ -137,6 +145,8 @@ J.ajouter({ id: 'grille', nom: 'Morpion', deco: 'X O', infos: '9 cases : trouve 
       }
       dessine();
     }, lancer);
-    lancer();
+    J.facons([['Seul', '9 essais pour remplir les 9 cases.', lancer],
+      ['À deux, même écran', 'Chacun son tour. Le premier qui aligne 3 cases gagne.', () => J.joueurs({ min: 2, max: 2, mot: 'joueur', lancer(noms) { SALON.surPlace('grille', noms, {}); } })],
+      ['En ligne', 'À deux, chacun sur son téléphone.', () => SALON.creer('grille')]]);
   } });
 })();

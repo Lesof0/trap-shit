@@ -13,7 +13,7 @@ index.html            accueil : deux grandes cartes (Tournois, Mini-jeux) et les
                       index.html#tournois : les concepts, les artistes, lancement solo / à plusieurs
 jouer.html            l'app de duels (jouer.html?p=<id de la partie>)
 mes-classements.html  toutes les parties, en cours et terminées
-jeux.html             les 11 mini-jeux (jeux.html#blind, #top5, #grille…)
+jeux.html             les 11 mini-jeux (jeux.html#blind, #top5, #grille…) ; jeux.html#ligne-ABCDE : partie en ligne
 comparer.html         le classement d'un pote (tout est dans le lien) face au tien
 compte.html           connexion, création de compte, mot de passe oublié, et « Tes stats »
 css/site.css          tout le style (noir, jaune, rouge ; Big Shoulders Display + Archivo)
@@ -28,9 +28,11 @@ js/moteur.js          calcul des classements (tri fusion + vérification finale)
 js/duels.js           page de jeu : vues Duel / Classements / Choix / Sons / Réglages
 js/comparer.js        page Comparer
 js/jeux.js            mini-jeux : menu, écrans, son, recherche, records (objet MJ)
+js/salon.js           parties en ligne : code à 5 lettres, joueurs, meneur, coupures (objet SALON)
 js/jeux-solo.js       top 5 à l'aveugle (sons, albums, rappeurs), blind test, quiz émojis, qui est-ce
 js/jeux-culture.js    relie deux rappeurs, qui a le plus de streams, morpion
-js/jeux-potes.js      ton équipe à 15 € (prix fixes ou enchères), l'imposteur, blind test en équipe
+js/jeux-potes.js      ton équipe à 15 €, l'imposteur, blind test en équipe : versions sur un seul écran
+js/jeux-multi.js      règles et écrans des 5 jeux en ligne (équipe, morpion, relie, imposteur, blind test)
 data/artistes.js      la liste des tournois (« concept: true » : rangé avec les concepts)
 data/huntrill.js      les sons de Huntrill (un fichier par artiste ; format détaillé en haut de data/booba.js)
 data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)
@@ -55,8 +57,14 @@ Stats : un seul classement par artiste (fini d'abord, puis le plus long). La not
 
 ## Mini-jeux
 
-Ils ne touchent ni aux parties ni à Supabase. Records et prénoms restent dans le navigateur (`apprap-jeux`, `apprap-noms-*`). Les extraits de 30 s viennent d'Apple (itunes.apple.com), les photos de Deezer.
+Ils ne touchent ni aux parties ni à la base. Records et prénoms restent dans le navigateur (`apprap-jeux`, `apprap-noms-*`). Les extraits de 30 s viennent d'Apple (itunes.apple.com), les photos de Deezer.
 Après un changement dans `data/jeux-*.js`, augmenter `VERSION` en haut de `js/jeux.js`. `data/jeux-sons.js` est un résumé des fichiers artistes : à refaire quand un titre ou un crédit change.
+
+## Parties en ligne
+
+Un canal temps réel Supabase par partie (`trapshit-CODE`) : des messages de passage, rien n'est écrit dans la base, pas besoin de compte. Un navigateur, « le meneur », tient la partie et renvoie l'état complet à tous ; s'il disparaît 12 s, le premier joueur encore là prend le relais. 8 joueurs au maximum.
+Quand une règle ou la forme de l'état change dans `js/jeux-multi.js`, augmenter `VERSION` en haut de `js/salon.js` : deux versions différentes ne jouent pas ensemble.
+Tout ce qui arrive du réseau passe par `propre()` ou `sain()`, et s'affiche avec `esc()`. Un joueur curieux peut lire les cartes des autres dans les messages : c'est accepté, c'est un jeu entre potes.
 
 ## Ajouter un artiste
 

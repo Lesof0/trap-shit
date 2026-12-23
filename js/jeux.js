@@ -1,6 +1,7 @@
 /* Trap-Shit : mini-jeux, partie commune (menu, champ à suggestions, extraits audio, joueurs, écran de fin).
    Les jeux sont dans js/jeux-solo.js, js/jeux-culture.js et js/jeux-potes.js : chacun appelle MJ.ajouter({...}).
-   Rien n'est envoyé en ligne : les records restent dans ce navigateur, et les parties classiques ne sont jamais touchées. */
+   Les parties en ligne : js/salon.js (la connexion) et js/jeux-multi.js (les règles). Le reste n'envoie rien :
+   les records restent dans ce navigateur, et les parties classiques ne sont jamais touchées. */
 window.MJ = (function () {
 'use strict';
 const A = window.APPRAP, esc = A.esc, main = document.getElementById('jeux');
@@ -50,6 +51,9 @@ async function avec(promesse, suite, refaire) {
 const radios = (nom, titre, opts, val) => `<fieldset class="where"><legend>${titre}</legend><div class="row">${opts.map(([v, t]) => `<label class="opt"><input type="radio" name="${nom}" value="${esc(v)}"${String(v) === String(val) ? ' checked' : ''}>${esc(t)}</label>`).join('')}</div></fieldset>`;
 const lu = nom => { const i = scene.querySelector(`[name="${nom}"]:checked, select[name="${nom}"], input[name="${nom}"]:not([type=radio])`); return i ? i.value : ''; };
 
+// premier écran d'un jeu qui se joue de plusieurs façons : « l » [[titre, explication, action]]
+const facons = l => vue(`<div class="facons">${l.map((f, i) => `<button class="facon" data-a="facon" data-v="${i}"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></button>`).join('')}</div>`, { facon(i) { l[i][2](); scrollTo(0, 0); } });
+
 // ---- records de ce navigateur ----
 const CLE = 'apprap-jeux';
 const records = () => { const r = A.local.get(CLE, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
@@ -60,13 +64,13 @@ function record(cle, n) {
   return { avant, nouveau, zero: !nouveau && avant === null };
 }
 // écran de fin : « lignes » résume chaque question [bon ?, texte, points]
-function fin({ titre, texte, cle, score, unite, lignes, rejouer, corps, libelle }) {
+function fin({ titre, texte, cle, score, unite, lignes, rejouer, corps, libelle, boutons, actes }) {
   const x = cle ? record(cle, score) : null, r = x && !x.zero ? x : null;
   vue(`<div class="done"><h2 tabindex="-1" data-focus>${esc(titre)}</h2>${texte ? `<p class="gros">${esc(texte)}</p>` : ''}
     ${r ? `<p class="note">${r.nouveau ? (r.avant === null ? 'Premier score enregistré : à battre la prochaine fois.' : `Nouveau record ! L’ancien : ${esc(r.avant)}${esc(unite || '')}.`) : `Ton record : ${esc(Math.max(r.avant || 0, score))}${esc(unite || '')}.`}</p>` : ''}
     ${corps || ''}
     ${lignes ? `<ol class="bilan">${lignes.map(l => `<li class="${l[0] ? 'oui' : 'non'}"><span>${esc(l[1])}</span><b>${esc(l[2])}</b></li>`).join('')}</ol>` : ''}
-    <div class="actions"><button class="btn" data-a="rejouer">${esc(libelle || 'Rejouer')}</button><a class="ghost" href="#">Un autre mini-jeu</a></div></div>`, { rejouer });
+    <div class="actions">${boutons || `<button class="btn" data-a="rejouer">${esc(libelle || 'Rejouer')}</button><a class="ghost" href="#">Un autre mini-jeu</a>`}</div></div>`, { rejouer, ...actes });
 }
 
 // ---- champ à suggestions ----
@@ -112,16 +116,22 @@ const son = new Audio(); son.preload = 'auto';
 let suivi = 0;
 function silence() { clearInterval(suivi); suivi = 0; son.pause(); }
 // joue l'extrait de 0 à « duree » secondes ; avance(s) suit la lecture, stop() à la fin
-function joue(url, duree, avance, stop) {
+function joue(url, duree, avance, stop, suite) {
   silence();
-  if (son.src !== url) son.src = url; else son.currentTime = 0;
+  if (son.src !== url) son.src = url; else if (!suite) son.currentTime = 0;
   suivi = setInterval(() => {
     if (avance) avance(Math.min(son.currentTime, duree));
     if (son.currentTime >= duree || son.ended) { silence(); if (stop) stop(); }
   }, 10);
   return son.play().catch(e => { if (e.name !== 'AbortError') { silence(); if (stop) stop(e); } });
 }
+const suite = (url, duree, avance, stop) => joue(url, duree, avance, stop, true); // reprend où on en était
+const temps = () => son.currentTime;
+const quandPret = ms => new Promise(ok => { if (son.readyState > 3) ok(); else { son.addEventListener('canplaythrough', ok, { once: true }); setTimeout(ok, ms); } });
 const pause = () => son.pause(), reprendre = () => son.play().catch(() => {});
+// sur téléphone, un son ne part tout seul que si on en a déjà lancé un en touchant l'écran : à appeler dans un clic
+const debloque = () => { silence(); son.src = 'data/silence.wav'; return son.play().catch(() => {}); };
+const muet = v => { if (v !== undefined) son.muted = v; return son.muted; };
 const prepare = url => { if (son.src !== url) { son.src = url; son.load(); } };
 // retrouve les extraits de sons de JEUX.sons, dans le même ordre : [{ s, url, img }] (ceux qu'Apple ne donne plus sont laissés de côté)
 async function extraits(l) {
@@ -177,17 +187,30 @@ const PLUS = ['#00707a', '#5a5a00'], couleur = i => [...A.COULEURS, ...PLUS][i %
 // ---- menu et navigation (#nom-du-jeu) ----
 function menu() {
   const r = records();
-  main.innerHTML = `<p class="retour"><a class="linkish" href="index.html">← Accueil</a></p><h1 class="sec titre-page">Mini-jeux</h1><p class="note chapo">Des parties de 1 à 10 minutes, seul ou autour du même écran. Rien à installer, rien à créer.</p>
+  main.innerHTML = `<p class="retour"><a class="linkish" href="index.html">← Accueil</a></p><h1 class="sec titre-page">Mini-jeux</h1><p class="note chapo">Des parties de 1 à 10 minutes, seul, sur le même écran ou en ligne avec tes potes.</p>
+    <form class="rejoindre" novalidate>${SALON.champCode('On t’a donné un code ?')}<button class="primary">Rejoindre</button>${SALON.enCours() ? `<a class="linkish" href="#ligne-${SALON.enCours()}">Reprendre la partie ${SALON.enCours()}</a>` : ''}<p class="err" role="alert"></p></form>
     <div class="artists liste-jeux">${JEUX.map(j => `<a class="artist jeu" href="#${j.id}" data-d="${esc(j.deco)}"><span class="an">${esc(j.nom)}</span><span class="ai">${esc(j.infos)}</span><span class="am">${esc(j.meta)}${Number.isFinite(r[j.id]) && r[j.id] > 0 ? ` · record : ${esc(r[j.id])}` : ''}</span></a>`).join('')}</div>`;
   scene = main; actions = {};
+  main.querySelector('form').addEventListener('submit', e => {
+    e.preventDefault(); const c = e.target.elements.code.value.toUpperCase().replace(/[^A-Z]/g, '');
+    if (SALON.CODE.test(c)) location.hash = 'ligne-' + c; else e.target.querySelector('.err').textContent = 'Le code fait 5 lettres.';
+  });
+}
+// titre et règle au-dessus du jeu (la partie en ligne change de jeu sans changer de page)
+function entete(nom, regle) {
+  const t = main.querySelector('.jeu-titre'), r = main.querySelector('.regle');
+  if (t.textContent !== nom) { t.textContent = nom; document.title = nom + ' · Mini-jeux · Trap-Shit'; }
+  r.textContent = regle; r.hidden = !regle;
 }
 function route() {
   jeton++; silence();
-  const j = JEUX.find(x => x.id === location.hash.slice(1));
+  const ligne = /^#ligne(?:-(.*))?$/.exec(location.hash);
+  if (!ligne) SALON.ferme();
+  const j = ligne ? { nom: 'Partie en ligne', regle: '', ouvrir() { SALON.ouvrir(ligne[1]); } } : JEUX.find(x => x.id === location.hash.slice(1));
   document.title = (j ? j.nom + ' · Mini-jeux' : 'Mini-jeux') + ' · Trap-Shit';
   if (!j) menu();
   else {
-    main.innerHTML = `<p class="retour"><a class="linkish" href="#">← Tous les mini-jeux</a></p><h1 class="sec jeu-titre">${esc(j.nom)}</h1><p class="regle">${esc(j.regle)}</p><div id="scene"></div>`;
+    main.innerHTML = `<p class="retour"><a class="linkish" href="#">← Tous les mini-jeux</a></p><h1 class="sec jeu-titre">${esc(j.nom)}</h1><p class="regle"${j.regle ? '' : ' hidden'}>${esc(j.regle)}</p><div id="scene"></div>`;
     scene = main.querySelector('#scene');
     j.ouvrir();
   }
@@ -200,6 +223,6 @@ main.addEventListener('click', e => {
 addEventListener('hashchange', route);
 addEventListener('pagehide', silence);
 
-return { A, esc, plat, alea, melange, pluriel, charger, photo, vue, garde, patiente, rate, avec, radios, lu, fin, record, records, champ, joue, silence, pause, reprendre, prepare, extraits, tirage, fiche, menuArtistes, joueurs, couleur,
-  scene: () => scene, ajouter: j => JEUX.push(j), demarrer: route };
+return { A, esc, plat, alea, melange, pluriel, charger, photo, vue, garde, patiente, rate, avec, facons, entete, radios, lu, fin, record, records, champ, joue, suite, temps, quandPret, silence, pause, reprendre, prepare, debloque, muet, extraits, tirage, fiche, menuArtistes, joueurs, couleur,
+  scene: () => scene, dans: el => { scene = el; }, ajouter: j => JEUX.push(j), demarrer: route };
 })();
