@@ -7,7 +7,7 @@
 window.SALON = (function () {
 'use strict';
 const J = window.MJ, A = J.A, esc = J.esc;
-const VERSION = 2; // à augmenter quand les règles changent : deux versions différentes ne jouent pas ensemble
+const VERSION = 3; // à augmenter quand les règles changent : deux versions différentes ne jouent pas ensemble
 const LETTRES = 'ABCDEFGHJKLMNPRSTUVWXYZ', CODE = /^[A-HJ-NPR-Z]{5}$/, ID = /^[a-z0-9]{10}$/;
 const MAX = 8, POULS = 4000, PERDU = 12000, GARDE = 3 * 3600e3;
 const JEUX = Object.create(null);

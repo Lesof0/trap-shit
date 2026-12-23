@@ -177,10 +177,10 @@ L.ajouter({ id: 'grille', nom: 'Morpion', regle: 'Chacun son tour : touche une c
     pret();
   } });
 
-// ---------------- relie deux rappeurs : les mêmes pour tous, le moins de feats au total ----------------
-const PIRE = 6, MANCHE = 120000;
+// ---------------- relie deux rappeurs : les mêmes pour tous, un point par artiste entre les deux, le moins de points gagne ----------------
+const PIRE = 5, MANCHE = 120000;
 let chaine = { cle: '', c: [] }; // la chaîne que je construis (elle ne part qu'une fois finie)
-L.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', regle: `Les deux mêmes rappeurs pour tout le monde. Relie-les avec le moins de feats possible. 2 minutes par manche, et ${PIRE} points si tu ne trouves pas. Le plus petit total gagne.`, min: 2, max: 8,
+L.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', regle: `Les deux mêmes rappeurs pour tout le monde. Relie-les en passant par le moins d’artistes possible : chaque artiste compte 1 point. 2 minutes par manche, et ${PIRE} points si tu ne trouves pas. Le plus petit total gagne.`, min: 2, max: 8,
   reglages: r => J.radios('manches', 'Combien de manches ?', [['3', '3'], ['5', '5'], ['7', '7']], parmi(r.manches, ['5', '3', '7'])) + J.radios('niv', 'Qui relier ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], parmi(r.niv, ['connus', 'tous'])),
   lire: () => ({ manches: J.lu('manches'), niv: J.lu('niv') }),
   donnees: () => J.graphe(),
@@ -198,8 +198,8 @@ L.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', regle: `Les deux mêmes rap
     if (a.abandon) e.res[i] = { c: null, p: PIRE };
     else {
       const c = a.c, [de, but] = e.paires[e.m];
-      if (!Array.isArray(c) || c.length < 2 || c.length > PIRE + 1 || c[0] !== de || c[c.length - 1] !== but || new Set(c).size !== c.length || !c.every((n, k) => entier(n, G.noms.length) && (!k || G.V[c[k - 1]].has(n)))) return false;
-      e.res[i] = { c: c.slice(), p: c.length - 1 };
+      if (!Array.isArray(c) || c.length < 3 || c.length > PIRE + 2 || c[0] !== de || c[c.length - 1] !== but || new Set(c).size !== c.length || !c.every((n, k) => entier(n, G.noms.length) && (!k || G.V[c[k - 1]].has(n)))) return false;
+      e.res[i] = { c: c.slice(), p: c.length - 2 };
     }
     e.ms[i] += a.abandon ? MANCHE : MANCHE - h.reste;
     if (e.res.every(Boolean)) this.compte(e);
@@ -220,19 +220,19 @@ L.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', regle: `Les deux mêmes rap
     const G = c.D, [de, but, min, court] = e.paires[e.m], n = e.paires.length, tete = `<p class="round"><b>Manche ${e.m + 1} sur ${n}</b> ${c.chrono}<span data-finis role="status">${esc(this.finis(e, c))}</span></p>`;
     const ligne = l => l.map(x => esc(G.noms[x])).join(' → ');
     const resultats = () => `<ol class="bilan">${suite(e.nb).sort((a, b) => e.res[a].p - e.res[b].p).map(i => `<li><span><b>${esc(c.noms[i])}</b> ${e.res[i].c ? ligne(e.res[i].c) : 'n’a pas trouvé'}</span><b>+${e.res[i].p}</b></li>`).join('')}</ol><p class="note">Le plus court : ${ligne(court)}</p>`;
-    if (e.fini) { c.fin({ titre: gagnants(c.noms, e.gagnants), texte: e.exaequo && e.gagnants.length === 1 ? 'À égalité de feats, le plus rapide gagne.' : 'Le moins de feats au total.', corps: `${classement(c.noms, e.pts, 1)}<h2 class="sec small">Dernière manche</h2>${resultats()}` }); return; }
+    if (e.fini) { c.fin({ titre: gagnants(c.noms, e.gagnants), texte: e.exaequo && e.gagnants.length === 1 ? 'À égalité d’artistes, le plus rapide gagne.' : 'Le moins d’artistes au total.', corps: `${classement(c.noms, e.pts, 1)}<h2 class="sec small">Dernière manche</h2>${resultats()}` }); return; }
     if (e.phase === 'bilan') {
       const pret = e.prets.includes(c.moi);
       vue(`${tete}<h2 class="sec small">${esc(G.noms[de])} et ${esc(G.noms[but])}</h2>${resultats()}<h2 class="sec small">Total</h2>${classement(c.noms, e.pts, 1)}<div class="actions">${pret ? `<p class="note" role="status">${attendus(this.attend(e), { ...c, chrono: '' })}</p>` : `<button class="btn" data-a="suite">${e.m + 1 < n ? 'Manche suivante' : 'Voir le résultat'}</button>`}</div>`, { suite() { c.envoie({ suite: 1, m: e.m }); } });
       return;
     }
-    if (e.res[c.moi]) { const r = e.res[c.moi]; vue(`${tete}<div class="empty small"><h2>${r.c ? J.pluriel(r.p, 'feat') : 'Pas trouvé'}</h2><p role="status">${attendus(this.attend(e), { ...c, chrono: '' })}</p></div>${r.c ? G.chaineH(r.c, but, true) : ''}`); return; }
+    if (e.res[c.moi]) { const r = e.res[c.moi]; vue(`${tete}<div class="empty small"><h2>${r.c ? J.pluriel(r.p, 'artiste') : 'Pas trouvé'}</h2><p role="status">${attendus(this.attend(e), { ...c, chrono: '' })}</p></div>${r.c ? G.chaineH(r.c, but, true) : ''}`); return; }
     const cle = `${e.paires[0]} ${e.m}`; if (chaine.cle !== cle) chaine = { cle, c: [de] };
     J.relier(G, { c: chaine.c, but, min, max: PIRE, tete, libelle: `J’abandonne (${PIRE} points)`, abandon() { c.envoie({ abandon: 1, m: e.m }); }, fini(l) { c.envoie({ c: l, m: e.m }); } });
   } });
 
 // ---------------- l'imposteur ----------------
-L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un rappeur très proche, et il ne sait pas que c’est lui. Chacun écrit un mot sur son rappeur, deux fois, puis on vote.', min: 3, max: 8,
+L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un autre rappeur, et il ne sait pas que c’est lui. Attention, le même mot peut marcher pour les deux. Chacun écrit un mot sur son rappeur, deux fois, puis on vote.', min: 3, max: 8,
   reglages: r => J.radios('niv', 'Quels rappeurs ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], parmi(r.niv, ['connus', 'tous'])),
   lire: () => ({ niv: J.lu('niv') }),
   donnees: () => J.charger('rappeurs', 'duos').then(([R, duos]) => ({ R, duos })),

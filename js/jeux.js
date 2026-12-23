@@ -15,7 +15,7 @@ const melange = l => { const o = l.slice(); for (let i = o.length - 1; i > 0; i-
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 // ---- données : data/jeux-<nom>.js remplit window.JEUX[nom], chargé seulement quand un jeu en a besoin ----
-const VERSION = 3, attente = {};
+const VERSION = 4, attente = {};
 function charger(...noms) {
   return Promise.all(noms.map(nom => (window.JEUX || {})[nom] || (attente[nom] = attente[nom] || new Promise((ok, ko) => {
     const s = document.createElement('script');

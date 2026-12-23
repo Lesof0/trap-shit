@@ -29,9 +29,9 @@ J.duoImposteur = (R, duos, niv) => {
   duosVus.add(dernierDuo[0][0] + dernierDuo[1][0]);
   return J.melange(dernierDuo);
 };
-J.enCommun = (duos, a, b) => { const d = duos.find(x => x.includes(a[0]) && x.includes(b[0])); return d ? `<p class="commun"><b>Leurs points communs</b>${esc(d[2])}</p>` : ''; };
-J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un, qui en a un très proche. À vous de le trouver.', meta: '3 à 8 joueurs · en ligne · 5 min',
-  regle: 'Chacun regarde sa carte en secret. Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un rappeur très proche, et il ne sait pas que c’est lui.',
+J.enCommun = (duos, a, b) => { const d = duos.find(x => x.includes(a[0]) && x.includes(b[0])); return d ? `<p class="commun"><b>Le quiproquo</b>${esc(d[2])}</p>` : ''; };
+J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un. À vous de le trouver, mais attention aux quiproquos.', meta: '3 à 8 joueurs · en ligne · 5 min',
+  regle: 'Chacun regarde sa carte en secret. Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un autre rappeur, et il ne sait pas que c’est lui. Attention : le même mot peut marcher pour les deux.',
   ouvrir() {
     const ici = () => J.avec(J.charger('rappeurs', 'duos'), ([R, duos]) => {
       const scores = Object.create(null);

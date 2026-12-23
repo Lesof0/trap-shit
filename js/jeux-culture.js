@@ -19,16 +19,16 @@ function graphe(F, R) {
   return { V, noms: F.noms, distances, court, chaineH, paire, liste: F.noms.map((t, n) => ({ t, n })) };
 }
 J.graphe = () => J.charger('feats', 'rappeurs').then(([F, R]) => memoGraphe = memoGraphe || graphe(F, R));
-// l'écran où on construit sa chaîne « c » ; fini(c) quand le but est atteint, abandon() si on laisse tomber
+// l'écran où on construit sa chaîne « c », avec « max » artistes au plus entre les deux ; fini(c) quand le but est atteint, abandon() si on laisse tomber
 J.relier = (G, { c, but, min, max, fini, abandon, libelle, tete }) => {
   const dessine = msg => {
-    vue(`${tete || ''}${G.chaineH(c, but)}<p class="verdict" role="status">${esc(msg || `Possible avec ${min - 1} personne${min > 2 ? 's' : ''} entre les deux.`)}</p><div id="q-champ"></div>
+    vue(`${tete || ''}${G.chaineH(c, but)}<p class="verdict" role="status">${esc(msg || `Possible avec ${J.pluriel(min - 1, 'artiste')} entre les deux.`)}</p><div id="q-champ"></div>
       <p class="tools">${c.length > 1 ? '<button class="lien" data-a="retour">Enlever le dernier</button>' : ''}<button class="lien" data-a="abandon">${libelle}</button></p>`, { retour() { c.pop(); dessine(); }, abandon });
     const der = c[c.length - 1];
     J.champ(J.scene().querySelector('#q-champ'), G.liste, { label: `Qui a fait un son avec ${G.noms[der]} ?`, aide: 'Écris un nom', quand({ n }) {
       if (c.includes(n)) return dessine(`${G.noms[n]} est déjà dans la chaîne.`);
       if (!G.V[der].has(n)) return dessine(`Pas de son de ${G.noms[der]} avec ${G.noms[n]} dans notre liste. Essaie quelqu’un d’autre.`);
-      if (max && n !== but && c.length >= max) return dessine(`${max} feats au maximum : enlève le dernier et cherche plus court.`);
+      if (max && n !== but && c.length > max) return dessine(`${J.pluriel(max, 'artiste')} au maximum : enlève le dernier et cherche plus court.`);
       c.push(n);
       if (n !== but && G.V[n].has(but)) c.push(but); // la dernière étape se fait toute seule
       if (c[c.length - 1] === but) fini(c); else dessine();
@@ -36,19 +36,19 @@ J.relier = (G, { c, but, min, max, fini, abandon, libelle, tete }) => {
   };
   dessine();
 };
-J.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '1 à 8 joueurs · en ligne · 2 à 10 min',
-  regle: 'Va du premier rappeur au second en passant par des gens qui ont fait un son ensemble. Le moins d’étapes possible.',
+J.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', deco: '↔', infos: 'Deux rappeurs : relie-les en passant par le moins d’artistes possible.', meta: '1 à 8 joueurs · en ligne · 2 à 10 min',
+  regle: 'Va du premier rappeur au second en passant par des gens qui ont fait un son ensemble. Le moins d’artistes possible entre les deux.',
   ouvrir() {
     const seul = () => J.avec(J.graphe(), G => {
       const lancer = () => {
         const { de, but, d, min } = G.paire(nivRelie);
         J.relier(G, { c: [de], but, min, libelle: 'Voir une solution', abandon() { J.fin({ titre: 'Le plus court', corps: G.chaineH(G.court(de, d), but, true), rejouer: lancer, libelle: 'Deux autres' }); },
-          fini(c) { const e = c.length - 1; J.fin({ titre: e === min ? 'Parfait' : 'Reliés !', texte: `${J.pluriel(e, 'feat')} pour les relier${e === min ? ', impossible de faire plus court.' : `, le plus court en demande ${min}.`}`, corps: G.chaineH(c, but, true), rejouer: lancer, libelle: 'Deux autres' }); } });
+          fini(c) { const e = c.length - 2, mieux = min - 1; J.fin({ titre: e === mieux ? 'Parfait' : 'Reliés !', texte: `${J.pluriel(e, 'artiste')} pour les relier${e === mieux ? ', impossible de faire plus court.' : `, le plus court en demande ${mieux}.`}`, corps: G.chaineH(c, but, true), rejouer: lancer, libelle: 'Deux autres' }); } });
       };
       vue(`<form class="panel dl">${J.radios('niv', 'Qui relier ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], nivRelie)}<div class="dact"><button class="primary">Jouer</button></div></form>`);
       J.scene().querySelector('form').addEventListener('submit', e => { e.preventDefault(); nivRelie = J.lu('niv'); lancer(); });
     }, seul);
-    J.facons([['Seul', 'Deux rappeurs, autant d’essais que tu veux.', seul], ['En ligne', '5 manches, les deux mêmes rappeurs pour tout le monde. Le moins de feats au total gagne.', () => SALON.creer('relie')]]);
+    J.facons([['Seul', 'Deux rappeurs, autant d’essais que tu veux.', seul], ['En ligne', '5 manches, les deux mêmes rappeurs pour tout le monde. Le moins d’artistes au total gagne.', () => SALON.creer('relie')]]);
   } });
 
 // ---- le plus de streams ----
