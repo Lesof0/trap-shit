@@ -232,12 +232,12 @@ L.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', regle: `Les deux mêmes rap
   } });
 
 // ---------------- l'imposteur ----------------
-L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le même rappeur, sauf un : l’imposteur, qui ne sait pas que c’est lui. Chacun écrit un mot sur son rappeur, deux fois, puis on vote.', min: 3, max: 8,
+L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un rappeur très proche, et il ne sait pas que c’est lui. Chacun écrit un mot sur son rappeur, deux fois, puis on vote.', min: 3, max: 8,
   reglages: r => J.radios('niv', 'Quels rappeurs ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], parmi(r.niv, ['connus', 'tous'])),
   lire: () => ({ niv: J.lu('niv') }),
-  donnees: () => J.charger('rappeurs').then(([R]) => ({ R })),
+  donnees: () => J.charger('rappeurs', 'duos').then(([R, duos]) => ({ R, duos })),
   async debut(nb, r, avant, qui) {
-    const [R] = await J.charger('rappeurs'), [a, b] = J.duoImposteur(R, parmi(r.niv, ['connus', 'tous'])), noms = qui.map(q => q.nom), garde = avant && avant.mots && String(avant.qui) === String(noms);
+    const [R, duos] = await J.charger('rappeurs', 'duos'), [a, b] = J.duoImposteur(R, duos, parmi(r.niv, ['connus', 'tous'])), noms = qui.map(q => q.nom), garde = avant && avant.mots && String(avant.qui) === String(noms);
     return { nb, qui: noms, a: R.indexOf(a), b: R.indexOf(b), imp: J.alea(nb), debut: garde ? (avant.debut + 1) % nb : J.alea(nb), manche: garde ? avant.manche + 1 : 1, mots: [], votes: Array(nb).fill(null), scores: garde ? avant.scores : Array(nb).fill(0), phase: 'mots', fini: false, chrono: ['mot0', 60000] };
   },
   parle: e => (e.debut + e.mots.length) % e.nb,
@@ -266,7 +266,7 @@ L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le m�
     const mots = `<ul class="mots">${suite(e.nb).map(k => { const i = (e.debut + k) % e.nb, l = e.mots.filter(m => m[0] === i); return `<li style="--c:${J.couleur(i)}"><b>${nom(i)}</b>${l.map(m => `<span>${esc(m[1])}</span>`).join('')}</li>`; }).join('')}</ul>`;
     if (e.fini) {
       c.fin({ titre: e.ok ? 'Démasqué !' : 'Raté !', texte: `L’imposteur, c’était ${c.noms[e.imp]}. ${e.ok ? 'Un point pour tous les autres.' : `${e.accuse < 0 ? 'Les votes sont partagés' : `Vous avez accusé ${c.noms[e.accuse]}`} : deux points pour l’imposteur.`}`, libelle: 'Manche suivante',
-        corps: `<div class="faces deux"><article class="face oui">${J.photo(a)}<div><h2>${esc(a[0])}</h2><p>La carte de tout le monde</p></div></article><article class="face non">${J.photo(b)}<div><h2>${esc(b[0])}</h2><p>La carte de ${nom(e.imp)}</p></div></article></div>${mots}<h2 class="sec small">Points</h2>${classement(c.noms, e.scores)}` });
+        corps: `<div class="faces deux"><article class="face oui">${J.photo(a)}<div><h2>${esc(a[0])}</h2><p>La carte de tout le monde</p></div></article><article class="face non">${J.photo(b)}<div><h2>${esc(b[0])}</h2><p>La carte de ${nom(e.imp)}</p></div></article></div>${J.enCommun(c.D.duos, a, b)}${mots}<h2 class="sec small">Points</h2>${classement(c.noms, e.scores)}` });
       return;
     }
     const carte = `<div class="macarte">${J.photo(p)}<div><small>Ta carte</small><b>${esc(p[0])}</b></div></div>`, tour = this.parle(e), aMoi = e.phase === 'mots' && tour === c.moi;
@@ -290,7 +290,7 @@ L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le m�
 const ECOUTE = 31000;
 let debloque = false, joueCle = '', refuseSon = false; // refuseSon : le téléphone a bloqué le son, il faut toucher l'écran
 addEventListener('hashchange', () => { joueCle = ''; });
-L.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', regle: `Le son part chez tout le monde. Le premier qui buzze a ${J.REPONSE} secondes pour répondre. Un point pour le titre, un point pour l’artiste. Si c’est faux ou s’il en manque un, le son repart.`, min: 2, max: 8, besoin: ['sons'], equipes: true, defaut: { eq: '2' },
+L.ajouter({ id: 'buzzer', volume: true, nom: 'Blind test en équipe', regle: `Le son part chez tout le monde. Le premier qui buzze a ${J.REPONSE} secondes pour répondre. Un point pour le titre, un point pour l’artiste. Si c’est faux ou s’il en manque un, le son repart.`, min: 2, max: 8, besoin: ['sons'], equipes: true, defaut: { eq: '2' },
   reglages: r => J.radios('eq', 'Comment on joue ?', [['2', '2 équipes'], ['3', '3 équipes'], ['4', '4 équipes'], ['0', 'Chacun pour soi']], parmi(r.eq, ['2', '3', '4', '0'])) + J.radios('nb', 'Combien de sons ?', [['10', '10'], ['15', '15'], ['20', '20']], parmi(r.nb, ['10', '15', '20'])) + J.menuArtistes(window.JEUX.sons, r.qui || ''),
   lire: () => ({ eq: J.lu('eq'), nb: J.lu('nb'), qui: J.lu('qui') }),
   donnees: () => J.charger('sons').then(([D]) => D),
@@ -381,8 +381,8 @@ L.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', regle: `Le son part chez
     const tableau = `<div class="scores">${e.pts.map((p, k) => `<span style="--c:${teinte(k)}">${esc(nomEq(k))} <b>${esc(p)}</b></span>`).join('')}</div>`;
     if (e.fini) { g.son(e, c); c.fin({ titre: e.gagnants.length === 1 ? `${nomEq(e.gagnants[0])} ${/ et /.test(nomEq(e.gagnants[0])) ? 'gagnent' : 'gagne'}` : 'Égalité', corps: tableau, lignes: e.lignes.map(l => [l[1].length, `${D.sons[l[0]][0]} · ${D.sons[l[0]][1]}`, J.totaux(l[1], nomEq) || 'personne']), libelle: 'La revanche' }); return; }
     const pret = e.prets.includes(moi), tete = `<p class="round"><b>Son ${e.i + 1} sur ${e.l.length}</b> ${e.phase === 'buzz' ? '' : c.chrono}</p>${tableau}`, dit = !e.rep ? '' : e.rep[1] ? `${c.noms[e.rep[0]]} : « ${e.rep[1]} », non.` : `${c.noms[e.rep[0]]} n’a pas trouvé.`;
-    const outils = x => `<p class="tools">${x || ''}<button class="lien" data-a="muet">${J.muet() ? 'Remettre le son ici' : 'Couper le son ici'}</button></p>`, entendre = `<p><button class="btn" data-a="entendre"${refuseSon ? '' : ' hidden'}>Touche pour entendre</button></p>`;
-    const actes = { muet(v, b) { J.muet(!J.muet()); b.textContent = J.muet() ? 'Remettre le son ici' : 'Couper le son ici'; }, entendre(v, b) { b.hidden = true; g.son(e, c, true); },
+    const entendre = `<p><button class="btn" data-a="entendre"${refuseSon ? '' : ' hidden'}>Touche pour entendre</button></p>`;
+    const actes = { entendre(v, b) { b.hidden = true; g.son(e, c, true); },
       buzz() { J.pause(); c.envoie({ buzz: Math.round(J.temps() * 1000), i: e.i }); }, seche() { c.envoie({ seche: 1, i: e.i }); }, passe() { c.envoie({ passe: 1, i: e.i }); }, pret() { c.envoie({ pret: 1, p: e.phase, i: e.i }); },
       async monte(v, b) { b.disabled = true; await J.debloque(); debloque = true; J.prepare(String(e.l[e.i][1])); c.envoie({ pret: 1, p: 'pret', i: e.i }); } };
     if (e.phase === 'pret') {
@@ -394,7 +394,7 @@ L.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', regle: `Le son part chez
     }
     if (e.phase === 'fiche') {
       const s = D.sons[e.l[e.i][0]];
-      vue(`${tete}${J.fiche({ s, img: /^https:\/\/is1-ssl\.mzstatic\.com\//.test(e.l[e.i][2]) ? e.l[e.i][2] : '' })}<p class="verdict ${e.gains.length ? 'oui' : ''}" role="status">${esc(J.totaux(e.gains, nomEq) || 'Personne n’a trouvé')}.${dit ? ' ' + esc(dit) : ''}</p>${entendre}<div class="actions">${pret ? `<p class="note">${attendus(g.attend(e), { ...c, chrono: '' })}</p>` : `<button class="btn" data-a="pret">${e.i + 1 < e.l.length ? 'Son suivant' : 'Voir le résultat'}</button>`}</div>${outils()}`, actes);
+      vue(`${tete}${J.fiche({ s, img: /^https:\/\/is1-ssl\.mzstatic\.com\//.test(e.l[e.i][2]) ? e.l[e.i][2] : '' })}<p class="verdict ${e.gains.length ? 'oui' : ''}" role="status">${esc(J.totaux(e.gains, nomEq) || 'Personne n’a trouvé')}.${dit ? ' ' + esc(dit) : ''}</p>${entendre}<div class="actions">${pret ? `<p class="note">${attendus(g.attend(e), { ...c, chrono: '' })}</p>` : `<button class="btn" data-a="pret">${e.i + 1 < e.l.length ? 'Son suivant' : 'Voir le résultat'}</button>`}</div>`, actes);
       g.son(e, c); return;
     }
     if (e.phase === 'repond') {
@@ -405,7 +405,7 @@ L.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', regle: `Le son part chez
       return;
     }
     const bloque = e.bloques.includes(e.eqs[moi]), seche = e.seche.includes(moi), buzze = e.phase === 'buzz';
-    vue(`${tete}<div class="lecteur"><div class="piste" aria-hidden="true"><i></i></div></div><div class="buzzers un"><button class="buzzer" style="--c:${teinte(e.eqs[moi])}" data-a="buzz"${bloque || buzze ? ' disabled' : ''}>${bloque ? 'Raté' : 'BUZZ'}</button></div>${J.moitie(e)}<p class="verdict non" role="status">${esc(dit)}</p>${entendre}${outils(bloque || seche ? (seche ? '<span class="note" style="margin:0">Tu sèches.</span>' : '') : '<button class="lien" data-a="seche">Je sèche</button>')}`, actes);
+    vue(`${tete}<div class="lecteur"><div class="piste" aria-hidden="true"><i></i></div></div><div class="buzzers un"><button class="buzzer" style="--c:${teinte(e.eqs[moi])}" data-a="buzz"${bloque || buzze ? ' disabled' : ''}>${bloque ? 'Raté' : 'BUZZ'}</button></div>${J.moitie(e)}<p class="verdict non" role="status">${esc(dit)}</p>${entendre}${seche ? '<p class="note">Tu sèches.</p>' : bloque ? '' : '<p class="tools"><button class="lien" data-a="seche">Je sèche</button></p>'}`, actes);
     g.son(e, c);
   } });
 

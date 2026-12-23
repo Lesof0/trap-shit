@@ -245,7 +245,7 @@ function affiche() {
   if (!dedans()) { const t = etat === 'ok' && S ? 'On te fait entrer…' : `On cherche la partie ${code}…`; if (vuCle !== t) { vuCle = t; J.patiente(t); } return; }
   petits();
   const g = jeu(), phase = S.e ? (S.e.fini ? 'fin' : 'jeu') : 'salon';
-  J.entete(S.e ? g.nom : 'Partie en ligne', S.e && !S.e.fini ? g.regle : '');
+  J.entete(S.e ? g.nom : 'Partie en ligne', S.e && !S.e.fini ? g.regle : '', g.volume);
   if (!S.e) lobby();
   else {
     const e = S.e, cle0 = g.id + ' ' + (g.cleD ? g.cleD(e) : '');

@@ -99,7 +99,7 @@ const DUREES = [.1, .5, 1, 3, 5, 10], sec = n => String(DUREES[n]).replace('.', 
 // la barre : une case de même largeur par durée ; où en est-on (en %) après t secondes ?
 const avancee = t => { const k = DUREES.findIndex(d => t <= d), n = k < 0 ? DUREES.length - 1 : k, d = n ? DUREES[n - 1] : 0; return Math.min(1, (n + (t - d) / (DUREES[n] - d)) / DUREES.length) * 100; };
 let quiBlind = '';
-J.ajouter({ id: 'blind', nom: 'Blind test', deco: '0,1 s', infos: 'Un dixième de seconde pour trouver le son. Tu bloques ? Tu en écoutes un peu plus, jusqu’à 10 secondes.', meta: '🎧 Avec le son · 10 sons · 5 min',
+J.ajouter({ id: 'blind', volume: true, nom: 'Blind test', deco: '0,1 s', infos: 'Un dixième de seconde pour trouver le son. Tu bloques ? Tu en écoutes un peu plus, jusqu’à 10 secondes.', meta: '🎧 Avec le son · 10 sons · 5 min',
   regle: 'Écoute 0,1 seconde et trouve le titre. Tu bloques ? Écoute 0,5, 1, 3, 5 puis 10 secondes, mais ça rapporte moins.',
   ouvrir() {
     J.avec(J.charger('sons'), ([D]) => {

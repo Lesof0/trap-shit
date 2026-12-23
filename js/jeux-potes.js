@@ -17,20 +17,27 @@ J.ajouter({ id: 'equipe', nom: 'Ton équipe à 15 €', deco: '15€', infos: '�
 
 // ---- l'imposteur ----
 let nivImp = 'connus';
-// deux rappeurs qui se ressemblent : même époque, et si possible même coin et même taille de public
-J.duoImposteur = (R, niv) => {
-  const l = R.filter(p => p[1] >= (niv === 'connus' ? 900 : 150)), a = l[J.alea(l.length)];
-  const proche = J.melange(l.filter(p => p !== a && p[3] === a[3])).map(p => [(p[4] === a[4] ? 0 : 1) + Math.abs(Math.log(p[1] / a[1])), p]).sort((x, y) => x[0] - y[0]).slice(0, 6);
-  return [a, proche[J.alea(proche.length)][1]];
+// les duos sont choisis à la main (data/jeux-duos.js) : les mêmes mots doivent pouvoir marcher pour les deux
+const duosVus = new Set(); // pas deux fois le même duo tant que les autres ne sont pas passés
+let dernierDuo = [];       // ni le même rappeur deux manches de suite
+J.duoImposteur = (R, duos, niv) => {
+  const qui = n => R.find(p => p[0] === n), l = duos.map(d => [qui(d[0]), qui(d[1])]).filter(([a, b]) => a && b && (niv === 'tous' || Math.min(a[1], b[1]) >= 600));
+  let reste = l.filter(([a, b]) => !duosVus.has(a[0] + b[0]));
+  if (!reste.length) { l.forEach(([a, b]) => duosVus.delete(a[0] + b[0])); reste = l; }
+  const neufs = reste.filter(d => !d.some(p => dernierDuo.includes(p))), choix = neufs.length ? neufs : reste;
+  dernierDuo = choix[J.alea(choix.length)];
+  duosVus.add(dernierDuo[0][0] + dernierDuo[1][0]);
+  return J.melange(dernierDuo);
 };
-J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un. À vous de le trouver.', meta: '3 à 8 joueurs · en ligne · 5 min',
-  regle: 'Chacun regarde sa carte en secret. Tout le monde a le même rappeur, sauf un : l’imposteur, qui ne sait pas que c’est lui.',
+J.enCommun = (duos, a, b) => { const d = duos.find(x => x.includes(a[0]) && x.includes(b[0])); return d ? `<p class="commun"><b>Leurs points communs</b>${esc(d[2])}</p>` : ''; };
+J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un, qui en a un très proche. À vous de le trouver.', meta: '3 à 8 joueurs · en ligne · 5 min',
+  regle: 'Chacun regarde sa carte en secret. Tout le monde a le même rappeur, sauf un : l’imposteur. Il a un rappeur très proche, et il ne sait pas que c’est lui.',
   ouvrir() {
-    const ici = () => J.avec(J.charger('rappeurs'), ([R]) => {
+    const ici = () => J.avec(J.charger('rappeurs', 'duos'), ([R, duos]) => {
       const scores = Object.create(null);
       const lancer = noms => {
         noms.forEach(n => { scores[n] = scores[n] || 0; });
-        const [a, b] = J.duoImposteur(R, nivImp);
+        const [a, b] = J.duoImposteur(R, duos, nivImp);
         const imp = J.alea(noms.length), debut = J.alea(noms.length), carte = i => i === imp ? b : a;
         const passe = i => vue(`<div class="secret" style="--c:${J.couleur(i)}"><p>Passe le téléphone à</p><h2>${esc(noms[i])}</h2><button class="btn" data-a="voir" data-focus>Voir ma carte</button><p class="note">Les autres ne regardent pas.</p></div>`, { voir() { montre(i); } });
         const montre = i => { const p = carte(i); vue(`<div class="secret" style="--c:${J.couleur(i)}"><p>${esc(noms[i])}, ta carte :</p>${J.photo(p)}<h2 role="status">${esc(p[0])}</h2><button class="btn" data-a="cache" data-focus>Vu, je cache</button></div>`, { cache() { if (i < noms.length - 1) passe(i + 1); else discute(); } }); };
@@ -39,7 +46,7 @@ J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez
         const revele = n => {
           const ok = n === imp; noms.forEach((x, i) => { if (ok ? i !== imp : i === imp) scores[x] += ok ? 1 : 2; });
           J.fin({ titre: ok ? 'Démasqué !' : 'Raté !', texte: ok ? `${noms[imp]} était l’imposteur. Un point pour tous les autres.` : `${noms[n]} n’y était pour rien : l’imposteur, c’était ${noms[imp]}. Deux points pour l’imposteur.`,
-            corps: `<div class="faces deux"><article class="face oui">${J.photo(a)}<div><h2>${esc(a[0])}</h2><p>La carte de tout le monde</p></div></article><article class="face non">${J.photo(b)}<div><h2>${esc(b[0])}</h2><p>La carte de ${esc(noms[imp])}</p></div></article></div>
+            corps: `<div class="faces deux"><article class="face oui">${J.photo(a)}<div><h2>${esc(a[0])}</h2><p>La carte de tout le monde</p></div></article><article class="face non">${J.photo(b)}<div><h2>${esc(b[0])}</h2><p>La carte de ${esc(noms[imp])}</p></div></article></div>${J.enCommun(duos, a, b)}
               <ol class="bilan">${noms.slice().sort((x, y) => scores[y] - scores[x]).map(x => `<li><span>${esc(x)}</span><b>${scores[x]}</b></li>`).join('')}</ol>`, rejouer: () => lancer(noms), libelle: 'Manche suivante' });
         };
         passe(0);
@@ -69,9 +76,9 @@ J.question = e => e.artiste ? 'Et le titre ?' : e.titre ? 'Et l’artiste ?' : '
 J.indice = e => e.artiste ? 'Écris le titre' : e.titre ? 'Écris l’artiste' : 'Écris l’un des deux';
 J.moitie = e => e.artiste || e.titre ? `<p class="moitie">${e.artiste ? 'Artiste' : 'Titre'} trouvé : <b>${esc(e.artiste || e.titre)}</b>. Il reste ${e.artiste ? 'le titre' : 'l’artiste'}, 1 point.</p>` : '';
 J.totaux = (gains, nom) => [...gains.reduce((m, [k, n]) => m.set(k, (m.get(k) || 0) + n), new Map())].map(([k, n]) => `${nom(k)} +${n}`).join(', ');
-addEventListener('keydown', e => { if (touche && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT)$/.test(e.target.tagName)) touche(e.key.toLowerCase(), e); });
+addEventListener('keydown', e => { if (touche && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (e.target.type === 'range' || !/^(INPUT|SELECT)$/.test(e.target.tagName))) touche(e.key.toLowerCase(), e); });
 addEventListener('hashchange', () => { touche = null; });
-J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze a 10 secondes pour répondre.', meta: '🎧 Avec le son · 2 à 8 joueurs · en ligne · 10 min',
+J.ajouter({ id: 'buzzer', volume: true, nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze a 10 secondes pour répondre.', meta: '🎧 Avec le son · 2 à 8 joueurs · en ligne · 10 min',
   regle: `La première équipe qui buzze arrête le son et a ${J.REPONSE} secondes pour répondre. Un point pour le titre, un point pour l’artiste. Si c’est faux ou s’il en manque un, le son repart.`,
   ouvrir() {
     const ici = () => J.avec(J.charger('sons'), ([D]) => {

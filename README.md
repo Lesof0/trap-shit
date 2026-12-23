@@ -36,7 +36,7 @@ js/jeux-multi.js      règles et écrans des 5 jeux en ligne (équipe, morpion, 
 data/artistes.js      la liste des tournois (« concept: true » : rangé avec les concepts)
 data/huntrill.js      les sons de Huntrill (un fichier par artiste ; format détaillé en haut de data/booba.js)
 data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)
-data/jeux-*.js        données des mini-jeux (rappeurs, feats, streams, émojis, sons), relevées en décembre 2026
+data/jeux-*.js        données des mini-jeux (rappeurs, feats, streams, émojis, sons, duos de l'imposteur), relevées en décembre 2026
 supabase/schema.sql   la table « parties » et ses règles d'accès (RLS)
 ```
 

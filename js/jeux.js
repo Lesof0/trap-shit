@@ -133,7 +133,27 @@ const quandPret = ms => new Promise(ok => { if (son.readyState > 3) ok(); else {
 const pause = () => son.pause(), reprendre = () => son.play().catch(() => {});
 // sur téléphone, un son ne part tout seul que si on en a déjà lancé un en touchant l'écran : à appeler dans un clic
 const debloque = () => { silence(); son.src = 'data/silence.wav'; return son.play().catch(() => {}); };
-const muet = v => { if (v !== undefined) son.muted = v; return son.muted; };
+// volume de cet appareil, de 0 à 100, gardé pour la prochaine fois ; la barre est au-dessus du jeu, elle reste donc en place quand l'écran change
+let volume = +A.local.get('apprap-volume', 100); if (!(volume >= 0 && volume <= 100)) volume = 100;
+let bloque = false; // sur iPhone, seuls les boutons du téléphone changent le volume : il ne reste que « couper le son »
+const appliqueVolume = () => { son.volume = (volume / 100) ** 2; }; // au carré : l'oreille entend mieux la différence
+appliqueVolume();
+{ const essai = new Audio(); essai.volume = .5; setTimeout(() => { bloque = essai.volume !== .5; montreVolume(); }, 0); }
+function montreVolume() {
+  const el = main.querySelector('.volume'); if (!el) return;
+  const r = el.querySelector('input');
+  el.querySelector('button').textContent = son.muted || (!volume && !bloque) ? 'Remettre le son' : 'Couper le son';
+  r.value = volume; r.style.setProperty('--v', (son.muted ? 0 : volume) + '%');
+  el.querySelector('label').hidden = bloque; el.querySelector('.note').hidden = !bloque;
+}
+main.addEventListener('input', e => { if (!e.target.matches('.volume input')) return; volume = +e.target.value; son.muted = false; appliqueVolume(); montreVolume(); });
+main.addEventListener('change', e => { if (e.target.matches('.volume input')) A.local.set('apprap-volume', volume); });
+main.addEventListener('click', e => {
+  if (!e.target.closest('.volume button')) return;
+  if (!son.muted && (volume || bloque)) son.muted = true;
+  else { son.muted = false; if (!volume) { volume = 50; A.local.set('apprap-volume', volume); appliqueVolume(); } }
+  montreVolume();
+});
 const prepare = url => { if (son.src !== url) { son.src = url; son.load(); } };
 // retrouve les extraits de sons de JEUX.sons, dans le même ordre : [{ s, url, img }] (ceux qu'Apple ne donne plus sont laissés de côté)
 async function extraits(l) {
@@ -199,10 +219,10 @@ function menu() {
   });
 }
 // titre et règle au-dessus du jeu (la partie en ligne change de jeu sans changer de page)
-function entete(nom, regle) {
+function entete(nom, regle, avecSon) {
   const t = main.querySelector('.jeu-titre'), r = main.querySelector('.regle');
   if (t.textContent !== nom) { t.textContent = nom; document.title = nom + ' · Mini-jeux · Trap-Shit'; }
-  r.textContent = regle; r.hidden = !regle;
+  r.textContent = regle; r.hidden = !regle; main.querySelector('.volume').hidden = !avecSon;
 }
 function route() {
   jeton++; silence();
@@ -212,8 +232,9 @@ function route() {
   document.title = (j ? j.nom + ' · Mini-jeux' : 'Mini-jeux') + ' · Trap-Shit';
   if (!j) menu();
   else {
-    main.innerHTML = `<p class="retour"><a class="linkish" href="#">← Tous les mini-jeux</a></p><h1 class="sec jeu-titre">${esc(j.nom)}</h1><p class="regle"${j.regle ? '' : ' hidden'}>${esc(j.regle)}</p><div id="scene"></div>`;
-    scene = main.querySelector('#scene');
+    main.innerHTML = `<p class="retour"><a class="linkish" href="#">← Tous les mini-jeux</a></p><h1 class="sec jeu-titre">${esc(j.nom)}</h1><p class="regle"${j.regle ? '' : ' hidden'}>${esc(j.regle)}</p>
+      <div class="volume"${j.volume ? '' : ' hidden'}><label>Volume <input type="range" min="0" max="100" step="5"></label><span class="note" hidden>Volume : les boutons du téléphone</span><button type="button" class="lien"></button></div><div id="scene"></div>`;
+    scene = main.querySelector('#scene'); montreVolume();
     j.ouvrir();
   }
   scrollTo(0, 0);
@@ -225,6 +246,6 @@ main.addEventListener('click', e => {
 addEventListener('hashchange', route);
 addEventListener('pagehide', silence);
 
-return { A, esc, plat, alea, melange, pluriel, charger, photo, vue, garde, patiente, rate, avec, facons, entete, radios, lu, fin, record, records, champ, joue, suite, temps, quandPret, silence, pause, reprendre, prepare, debloque, muet, extraits, tirage, fiche, menuArtistes, joueurs, couleur,
+return { A, esc, plat, alea, melange, pluriel, charger, photo, vue, garde, patiente, rate, avec, facons, entete, radios, lu, fin, record, records, champ, joue, suite, temps, quandPret, silence, pause, reprendre, prepare, debloque, extraits, tirage, fiche, menuArtistes, joueurs, couleur,
   scene: () => scene, dans: el => { scene = el; }, ajouter: j => JEUX.push(j), demarrer: route };
 })();
