@@ -27,37 +27,47 @@ const depart = plus => ({ mode: null, solo: A.local.get('apprap-prenom', '') || 
 function ouvrir(id) {
   const a = A.ARTISTES.find(x => x.id === id);
   if (!a) return;
-  const e = st = depart({ artiste: id, nom: a.nom, info: 'Chargement…', sels: [], sel: 0 });
+  const e = st = depart({ artiste: id, nom: a.nom, info: 'Chargement…', sels: [], sel: 0, moi: true });
   vDlg();
   dlg.showModal();
-  A.chargerArtiste(id).then(ART => { e.ART = ART; e.sels = selections(ART); }, () => { e.info = 'Impossible de charger ce tournoi.'; })
+  A.chargerArtiste(id).then(ART => { e.ART = ART; Object.assign(e, selections(ART)); }, () => { e.info = 'Impossible de charger ce tournoi.'; })
     .then(() => { if (st === e) vSels(); });
 }
-// par quels sons commencer : la dernière sélection faite sur cet artiste, les plus écoutés, que les solos, que les feats
+// par quels sons commencer : tous, que les solos ou que les feats ; et pour chacun ma dernière sélection (« moi », s'il y en a une) ou celle du site
 function selections(ART) {
-  const l = [{ lib: ART.genres ? 'Solos et feats' : 'Sélection de départ', ex: ART.exclusParDefaut }];
-  if (ART.genres) for (const g of ['solo', 'feat']) l.push({ lib: A.GENRES[g], genre: g, ex: A.exclusGenre(ART, g) });
-  const jouables = l.filter(s => ART.sons.length - s.ex.length > 1), d = derniere(ART, jouables);
-  return d ? [d, ...jouables] : jouables;
+  const ids = ART.sons.map(s => s.id), nb = ex => ids.length - ex.length, compte = (ex, g) => { const e = new Set(ex); return ART.sons.filter(s => !e.has(s.id) && A.genre(s) === g).length; };
+  const l = (ART.genres ? ['', 'solo', 'feat'] : ['']).map(g => ({ genre: g, lib: g ? A.GENRES[g] : 'Solos et feats', site: g ? A.exclusGenre(ART, g) : ART.exclusParDefaut, moi: null })).filter(s => nb(s.site) > 1);
+  const miennes = aLaMain(ART, l.map(s => s.site));
+  for (const s of l) {
+    const m = miennes.find(ex => !ART.genres || (s.genre ? compte(ex, s.genre) > 1 : compte(ex, 'solo') && compte(ex, 'feat')));
+    if (!m) continue;
+    const e = new Set(m), ex = ART.sons.filter(x => e.has(x.id) || (s.genre && A.genre(x) !== s.genre)).map(x => x.id);
+    if (!pareil(ART, ex, s.site)) s.moi = ex;
+  }
+  // on ouvre sur ce que j'ai choisi en dernier
+  const d = miennes[0], g = !d || !ART.genres ? '' : !compte(d, 'feat') ? 'solo' : !compte(d, 'solo') ? 'feat' : '';
+  return { sels: l, sel: Math.max(0, l.findIndex(s => s.genre === g)) };
 }
-// la dernière sélection faite à la main sur cet artiste, appliquée à une partie ou encore en préparation
-function derniere(ART, connues) {
-  // déjà proposée ? (les sons ajoutés au site après coup, restés décochés dans les anciennes parties, ne comptent pas)
-  const deja = ex => connues.some(k => { const b = new Set(k.ex); return ART.sons.every(s => ex.has(s.id) === b.has(s.id) || (s.v > 1 && ex.has(s.id))); });
-  const l = A.store.liste().filter(p => p.artiste === ART.id).map(p => { const b = A.store.brouillon(p.id); return { c: b || (p.resume.album ? null : p.cfg), quand: Math.max(p.maj, b ? b.maj : 0) }; }) // un album tiré au sort n'est pas une sélection faite à la main
-    .filter(x => x.c && x.c.excluded).sort((x, y) => y.quand - x.quand);
-  for (const { c } of l) { const ex = A.exclus(ART, c); if (ART.sons.length - ex.length > 1 && !deja(new Set(ex))) return { lib: 'Ma dernière sélection', ex }; }
-  return null;
+// la même sélection ? (les sons ajoutés au site après coup, restés décochés dans les anciennes parties, ne comptent pas)
+function pareil(ART, ex, site) { const a = new Set(ex), b = new Set(site); return ART.sons.every(s => a.has(s.id) === b.has(s.id) || (s.v > 1 && a.has(s.id))); }
+// les sélections faites à la main sur cet artiste, appliquées à une partie ou encore en préparation, la plus récente d'abord
+function aLaMain(ART, connues) {
+  return A.store.liste().filter(p => p.artiste === ART.id).map(p => { const b = A.store.brouillon(p.id); return { c: b || (p.resume.album ? null : p.cfg), quand: Math.max(p.maj, b ? b.maj : 0) }; }) // un album tiré au sort n'est pas une sélection faite à la main
+    .filter(x => x.c && x.c.excluded).sort((x, y) => y.quand - x.quand).map(x => A.exclus(ART, x.c))
+    .filter(ex => ART.sons.length - ex.length > 1 && !connues.some(k => pareil(ART, ex, k)));
 }
+const exclusDe = s => st.moi && s.moi || s.site;
 function info() {
   const s = st.sels[st.sel];
   if (!s) return st.info;
-  const ART = st.ART, n = ART.sons.length - s.ex.length, tot = s.genre ? ART.sons.filter(x => A.genre(x) === s.genre).length : ART.sons.length, mots = ART.mot + 's', quoi = s.genre ? s.genre + 's' : mots;
+  const ART = st.ART, n = ART.sons.length - exclusDe(s).length, tot = s.genre ? ART.sons.filter(x => A.genre(x) === s.genre).length : ART.sons.length, mots = ART.mot + 's', quoi = s.genre ? s.genre + 's' : mots;
   return `${n === tot ? 'Les ' + n + ' ' + quoi : `${n} ${quoi} sélectionnés sur ${tot}`}, environ ${A.estimation(n, true, A.TOP)} duels par personne.${A.estCourt(n, A.TOP) ? ` Ton top ${A.TOP} est exact, la suite est rangée en groupes ex aequo.` : ''} La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
 }
 function vSels() {
   const el = dlg.querySelector('#quels');
-  if (el) el.innerHTML = (st.sels.length > 1 ? `<fieldset class="where"><legend>Quels ${st.ART.mot}s ?</legend><div class="row">${st.sels.map((s, i) => `<label class="opt"><input type="radio" name="sel" value="${i}"${i === st.sel ? ' checked' : ''}>${esc(s.lib)}</label>`).join('')}</div></fieldset>` : '')
+  const choix = (titre, nom, l) => `<fieldset class="where"><legend>${titre}</legend><div class="row">${l.map(([v, lib, actif]) => `<label class="opt"><input type="radio" name="${nom}" value="${v}"${actif ? ' checked' : ''}>${esc(lib)}</label>`).join('')}</div></fieldset>`;
+  if (el) el.innerHTML = (st.sels.length > 1 ? choix(`Quels ${st.ART.mot}s ?`, 'sel', st.sels.map((s, i) => [i, s.lib, i === st.sel])) : '')
+    + ((st.sels[st.sel] || {}).moi ? choix('Quelle sélection ?', 'moi', [[1, 'Ma dernière sélection', st.moi], [0, 'Sélection de départ', !st.moi]]) : '')
     + `<p class="note dinfo" role="status">${esc(info())}</p>`;
 }
 // ---- mini-tournoi : un album tiré au sort ----
@@ -152,7 +162,7 @@ function lancer() {
     p.resume.album = nom;
   } else {
     const s = st.sels[st.sel];
-    p = A.nouvellePartie(st.artiste, noms, s && { excluded: s.ex, vu: st.ART.version });
+    p = A.nouvellePartie(st.artiste, noms, s && { excluded: exclusDe(s), vu: st.ART.version });
   }
   if (!A.store.save(p)) return erreur('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
   location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
@@ -178,7 +188,7 @@ dlg.addEventListener('input', e => {
 dlg.addEventListener('change', e => {
   const i = e.target;
   if (i.name === 'qui') { st.qui = i.value; tirer(); }
-  if (i.name === 'sel') { st.sel = +i.value; dlg.querySelector('.dinfo').textContent = info(); }
+  if (i.name === 'sel' || i.name === 'moi') { st[i.name] = i.name === 'sel' ? +i.value : i.value === '1'; vSels(); dlg.querySelector(`input[name=${i.name}][value="${i.value}"]`).focus(); }
   if (i.name !== 'mode') return;
   st.mode = i.value; vDlg();
   dlg.querySelector(`input[name=mode][value="${st.mode}"]`).focus();

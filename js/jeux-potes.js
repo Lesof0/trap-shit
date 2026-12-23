@@ -52,10 +52,27 @@ J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez
 // ---- blind test en équipe ----
 const TOUCHES = ['a', 'p', 'v', 'm'];
 let nbSons = '10', quiEquipe = '', touche = null;
+// règles communes aux deux versions : peu de temps pour répondre, un point pour le titre, un point pour l'artiste
+J.REPONSE = 10; J.ENCORE = 6; // secondes pour répondre ; au moins ça pour la deuxième moitié
+// « e » : { titre, artiste }, ce qui est déjà trouvé. Un titre proposé ne montre jamais son artiste : ce serait donner la réponse.
+J.reponses = (D, e) => {
+  const deja = new Set(), deux = !e.titre && !e.artiste;
+  return [...(e.artiste ? [] : D.artistes.map((t, n) => ({ t, s: deux ? 'artiste' : '', rep: ['artiste', n] }))),
+    ...(e.titre ? [] : D.sons.map((s, n) => ({ t: s[0], s: deux ? 'titre' : '', rep: ['titre', n] })).filter(x => { const k = J.plat(x.t); return k && !deja.has(k) && deja.add(k); }))];
+};
+J.juge = (D, s, [quoi, n], e) => { // s : le bon son
+  if (!['titre', 'artiste'].includes(quoi) || e[quoi] || !Number.isInteger(n)) return null;
+  const texte = quoi === 'titre' ? (D.sons[n] || [])[0] : D.artistes[n];
+  return texte ? { quoi, texte, bon: quoi === 'titre' ? J.plat(texte) === J.plat(s[0]) : s[5].includes(n) } : null;
+};
+J.question = e => e.artiste ? 'Et le titre ?' : e.titre ? 'Et l’artiste ?' : 'Le titre ou l’artiste ?';
+J.indice = e => e.artiste ? 'Écris le titre' : e.titre ? 'Écris l’artiste' : 'Écris l’un des deux';
+J.moitie = e => e.artiste || e.titre ? `<p class="moitie">${e.artiste ? 'Artiste' : 'Titre'} trouvé : <b>${esc(e.artiste || e.titre)}</b>. Il reste ${e.artiste ? 'le titre' : 'l’artiste'}, 1 point.</p>` : '';
+J.totaux = (gains, nom) => [...gains.reduce((m, [k, n]) => m.set(k, (m.get(k) || 0) + n), new Map())].map(([k, n]) => `${nom(k)} +${n}`).join(', ');
 addEventListener('keydown', e => { if (touche && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT)$/.test(e.target.tagName)) touche(e.key.toLowerCase(), e); });
 addEventListener('hashchange', () => { touche = null; });
-J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze répond à voix haute.', meta: '🎧 Avec le son · 2 à 8 joueurs · en ligne · 10 min',
-  regle: 'Le son part, la première équipe qui buzze l’arrête et répond à voix haute. 2 points pour le titre et l’artiste, 1 pour un seul des deux.',
+J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze a 10 secondes pour répondre.', meta: '🎧 Avec le son · 2 à 8 joueurs · en ligne · 10 min',
+  regle: `La première équipe qui buzze arrête le son et a ${J.REPONSE} secondes pour répondre. Un point pour le titre, un point pour l’artiste. Si c’est faux ou s’il en manque un, le son repart.`,
   ouvrir() {
     const ici = () => J.avec(J.charger('sons'), ([D]) => {
       const lancer = noms => { touche = null; J.avec(J.extraits(J.tirage(D, +nbSons + 5, quiEquipe, true)), l => l.length < 5 ? J.rate('Les extraits d’Apple Music ne répondent pas. Réessaie dans un instant.', () => lancer(noms)) : partie(noms, J.melange(l).slice(0, +nbSons)), () => lancer(noms)); };
@@ -64,25 +81,48 @@ J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le
         let i = 0;
         const tableau = () => `<div class="scores">${noms.map((n, k) => `<span style="--c:${J.couleur(k)}">${esc(n)} <b>${pts[k]}</b></span>`).join('')}</div>`;
         const pose = () => {
-          const e = l[i], bloques = new Set(); let etat = 'pret', qui = -1, barre = 0; // etat : pret, joue, fini
+          const e = l[i], bloques = new Set(), gains = []; let etat = 'pret', qui = -1, barre = 0, finit = 0, demi = false, champ = null; const trouve = { titre: '', artiste: '' }; // etat : pret, joue, fini
           J.prepare(e.url);
           const dessine = msg => {
-            const joue = etat === 'joue';
-            vue(`<p class="round"><b>Son ${i + 1} sur ${l.length}</b></p>${tableau()}
-              ${qui >= 0 ? `<div class="buzze" style="--c:${J.couleur(qui)}" role="status"><b>${esc(noms[qui])}</b><span>répond à voix haute</span></div><div class="actions"><button class="btn" data-a="reponse" data-focus>Montrer la réponse</button>${bloques.size < noms.length - 1 ? '<button class="ghost" data-a="relance">Ne sait pas, on relance</button>' : ''}</div>`
-              : `<div class="lecteur"><button class="btn ecoute" data-a="lance"${joue ? ' disabled' : ''}>${joue ? '♪ Ça joue…' : etat === 'fini' ? '▶ Rejouer' : '▶ Lancer le son'}</button><div class="piste" aria-hidden="true"><i></i></div></div>
-                <div class="buzzers">${noms.map((n, k) => `<button class="buzzer" style="--c:${J.couleur(k)}" data-a="buzz" data-v="${k}"${etat === 'pret' || bloques.has(k) ? ' disabled' : ''}>${esc(n)}<kbd aria-hidden="true">${TOUCHES[k].toUpperCase()}</kbd></button>`).join('')}</div>
-                <p class="verdict" role="status">${esc(msg || '')}</p>${etat !== 'pret' ? '<p class="tools"><button class="lien" data-a="reponse">Personne ne trouve, montrer la réponse</button></p>' : ''}`}`, {
-              lance() { etat = 'joue'; dessine(); ecoute(); }, buzz: k => buzz(+k), reponse, relance() { bloques.add(qui); qui = -1; dessine('Les autres peuvent encore buzzer.'); suis(); if (etat === 'joue') J.reprendre(); } });
+            const joue = etat === 'joue', actes = { lance() { etat = 'joue'; dessine(msg); ecoute(); }, buzz: k => buzz(+k), reponse, rien };
+            const tete = `<p class="round"><b>Son ${i + 1} sur ${l.length}</b>${qui >= 0 ? ` <b class="chrono">${J.REPONSE} s</b>` : ''}</p>${tableau()}`;
+            if (qui >= 0) {
+              vue(`${tete}<div class="buzze" style="--c:${J.couleur(qui)}" role="status"><b>${esc(noms[qui])}</b><span>à vous de répondre</span></div><div id="q-moitie">${J.moitie(trouve)}</div><div id="q-champ"></div><p class="tools"><button class="lien" data-a="rien">On ne sait pas</button></p>`, actes);
+              champ = J.champ(J.scene().querySelector('#q-champ'), J.reponses(D, trouve), { label: J.question(trouve), aide: J.indice(trouve), quand: x => repond(x.rep) }); champ.focus();
+              return;
+            }
+            vue(`${tete}<div class="lecteur"><button class="btn ecoute" data-a="lance"${joue ? ' disabled' : ''}>${joue ? '♪ Ça joue…' : etat === 'fini' ? '▶ Rejouer' : '▶ Lancer le son'}</button><div class="piste" aria-hidden="true"><i></i></div></div>
+              <div class="buzzers">${noms.map((n, k) => `<button class="buzzer" style="--c:${J.couleur(k)}" data-a="buzz" data-v="${k}"${etat === 'pret' || bloques.has(k) ? ' disabled' : ''}>${esc(n)}<kbd aria-hidden="true">${TOUCHES[k].toUpperCase()}</kbd></button>`).join('')}</div>
+              ${J.moitie(trouve)}<p class="verdict" role="status">${esc(msg || '')}</p>${etat !== 'pret' ? '<p class="tools"><button class="lien" data-a="reponse">Personne ne trouve, montrer la réponse</button></p>' : ''}`, actes);
           };
           const ecoute = () => { J.joue(e.url, 29.5, t => { barre = t; suis(); }, err => { etat = err ? 'pret' : 'fini'; if (qui < 0) dessine(err ? 'Le son n’a pas démarré : relance-le.' : 'Fin de l’extrait. Vous pouvez encore buzzer ou le rejouer.'); }); };
           const suis = () => { const b = J.scene().querySelector('.piste i'); if (b) b.style.width = barre / .3 + '%'; };
-          const buzz = k => { if (etat === 'pret' || qui >= 0 || k >= noms.length || bloques.has(k)) return; qui = k; J.pause(); dessine(); };
+          const buzz = k => {
+            if (etat === 'pret' || qui >= 0 || k >= noms.length || bloques.has(k)) return;
+            qui = k; demi = false; finit = Date.now() + J.REPONSE * 1000; J.pause(); dessine();
+            const c = J.scene().querySelector('.chrono'), t = setInterval(() => {
+              if (!c.isConnected) return clearInterval(t); // ils ont répondu, ou quitté le jeu
+              const s = Math.ceil((finit - Date.now()) / 1000);
+              if (s <= 0) { clearInterval(t); rien(); } else { c.textContent = s + ' s'; c.classList.toggle('vite', s <= 5); }
+            }, 200);
+          };
+          const repart = msg => { qui = -1; dessine(msg); suis(); if (etat === 'joue') J.reprendre(); };
+          const rate = msg => { bloques.add(qui); if (bloques.size >= noms.length) reponse(); else repart(msg); };
+          const rien = () => demi ? repart('') : rate(`${noms[qui]} : pas trouvé.`); // la moitié déjà trouvée compte : l'équipe n'est pas bloquée
+          const repond = rep => {
+            const r = J.juge(D, e.s, rep, trouve); if (!r) return;
+            if (!r.bon) return rate(`${noms[qui]} : « ${r.texte} », non.`);
+            pts[qui]++; gains.push([qui, 1]); trouve[r.quoi] = r.texte;
+            if (trouve.titre && trouve.artiste) return reponse();
+            demi = true; finit = Math.max(finit, Date.now() + J.ENCORE * 1000); // la même équipe enchaîne sur l'autre moitié
+            J.scene().querySelector('.scores').outerHTML = tableau(); J.scene().querySelector('#q-moitie').innerHTML = J.moitie(trouve);
+            champ.change(J.reponses(D, trouve), J.question(trouve), J.indice(trouve));
+          };
           touche = (t, ev) => { const k = TOUCHES.indexOf(t); if (k >= 0 && k < noms.length) { ev.preventDefault(); buzz(k); } };
           const reponse = () => {
             touche = null; J.joue(e.url, 30);
-            const donne = n => { if (qui >= 0) pts[qui] += n; lignes.push([n > 0, `${e.s[0]} · ${e.s[1]}`, n > 0 ? `${noms[qui]} +${n}` : 'personne']); J.silence(); i++; if (i < l.length) pose(); else termine(); };
-            vue(`<p class="round"><b>Son ${i + 1} sur ${l.length}</b></p>${tableau()}${J.fiche(e)}${qui >= 0 ? `<h2 class="sec small">${esc(noms[qui])} avait trouvé…</h2><div class="actions"><button class="btn" data-a="donne" data-v="2">Titre et artiste (+2)</button><button class="ghost" data-a="donne" data-v="1">Un seul des deux (+1)</button><button class="ghost" data-a="donne" data-v="0">Rien</button></div>` : `<div class="actions"><button class="btn" data-a="donne" data-v="0" data-focus>Suivant</button></div>`}`, { donne: n => donne(+n) });
+            const g = J.totaux(gains, k => noms[k]); lignes.push([gains.length, `${e.s[0]} · ${e.s[1]}`, g || 'personne']);
+            vue(`<p class="round"><b>Son ${i + 1} sur ${l.length}</b></p>${tableau()}${J.fiche(e)}<p class="verdict ${g ? 'oui' : ''}" role="status">${esc(g || 'Personne n’a trouvé')}.</p><div class="actions"><button class="btn" data-a="suivant" data-focus>${i + 1 < l.length ? 'Son suivant' : 'Voir le résultat'}</button></div>`, { suivant() { J.silence(); i++; if (i < l.length) pose(); else termine(); } });
           };
           dessine();
         };
@@ -95,6 +135,6 @@ J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le
       J.joueurs({ min: 2, max: 4, mot: 'équipe', plus: () => J.radios('nb', 'Combien de sons ?', [['10', '10'], ['15', '15'], ['20', '20']], nbSons) + J.menuArtistes(D, quiEquipe) + '<p class="note">Au clavier, les buzzers sont A, P, V et M. Au téléphone, touchez la couleur de votre équipe.</p>',
         lancer(noms) { nbSons = J.lu('nb') || nbSons; quiEquipe = J.lu('qui'); lancer(noms); } });
     }, ici);
-    J.facons([['Même écran', 'Vous êtes ensemble et vous répondez à voix haute.', ici], ['En ligne', 'Le son part chez chacun, et chacun a son buzzer.', () => SALON.creer('buzzer')]]);
+    J.facons([['Même écran', 'Vous êtes ensemble autour de cet appareil.', ici], ['En ligne', 'Le son part chez chacun, et chacun a son buzzer.', () => SALON.creer('buzzer')]]);
   } });
 })();

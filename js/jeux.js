@@ -76,7 +76,8 @@ function fin({ titre, texte, cle, score, unite, lignes, rejouer, corps, libelle,
 // ---- champ à suggestions ----
 // « liste » : [{ t: texte, s: précision affichée à côté, ... }] ; quand(item) est appelé dès qu'on choisit une ligne
 function champ(el, liste, { label, aide, quand, focus = true }) {
-  const L = liste.map(x => ({ x, k: plat(x.t) }));
+  const prepare = l => l.map(x => ({ x, k: plat(x.t) }));
+  let L = prepare(liste);
   let vus = [], actif = 0;
   el.innerHTML = `<div class="fld cherche"><label for="champ">${esc(label)}</label><input id="champ" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(aide || '')}"><ul id="sugg" role="listbox" aria-label="Suggestions" hidden></ul></div>`;
   const inp = el.querySelector('input'), ul = el.querySelector('ul');
@@ -106,6 +107,7 @@ function champ(el, liste, { label, aide, quand, focus = true }) {
   inp.addEventListener('blur', () => setTimeout(ferme, 150));
   ul.addEventListener('pointerdown', e => e.preventDefault()); // le champ garde la main pendant qu'on touche une ligne
   ul.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) prend(+li.dataset.i); });
+  inp.change = (l, texte, indice) => { L = prepare(l); el.querySelector('label').textContent = texte; inp.placeholder = indice; inp.value = ''; montre(); }; // sans recréer le champ : le clavier du téléphone reste ouvert
   // sur téléphone, pas de clavier qui s'ouvre tout seul
   if (focus && matchMedia('(pointer: fine)').matches) inp.focus({ preventScroll: true });
   return inp;
