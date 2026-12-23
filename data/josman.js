@@ -113,7 +113,7 @@ sons: [
 ["cocktail","Cocktail","Josman","s","J.000.$","2023-10-28","cocktail/1712105249?i=1712105259","hQ8zfIP4zgg"],
 ["applepay","Apple Pay","Josman","s","J.000.$","2023-10-28","apple-pay/1712105249?i=1712105260","7E7XkVr4QyA"],
 ["ailleurs","Ailleurs","Josman","s","J.000.$","2023-10-28","ailleurs/1712105249?i=1712105261","KTNpff2rkTw"],
-["afeudoux","À feu doux...","Josman","s","J.000.$","2023-10-28","%C3%A0-feu-doux/1712105249?i=1712105262","0JcEVFJApDc"],
+["afeudoux","À feu doux...","Josman ft. YG Pablo","g","J.000.$","2023-10-28","%C3%A0-feu-doux/1712105249?i=1712105262","0JcEVFJApDc"],
 ["richmusic","Rich Music","Josman","s","J.000.$","2023-10-28","rich-music/1712105249?i=1712105263","i5s1R88JuJw"],
 ["panorama","PANORAMA","Josman","s","DOM PERIGNON CRYING","2025-10-30","panorama/1844367044?i=1844367048",""],
 ["fvckedupv","FVCKED UP V","Josman","s","DOM PERIGNON CRYING","2025-10-30","fvcked-up-v/1844367044?i=1844367049",""],

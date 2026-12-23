@@ -67,7 +67,7 @@ sons: [
 ["souvenirlointain","Souvenir lointain","Luv Resval","s","Mustafar","2023-05-19","souvenir-lointain/1687263742?i=1687263834","k5x3GBGG2iI"],
 ["rosalia","Rosalia","Luv Resval","s","Mustafar","2023-05-19","rosalia/1687263742?i=1687263835","_wmVgREUlzI"],
 ["jeunevador","Jeune Vador","Luv Resval","s","Mustafar","2023-05-05","jeune-vador/1687263742?i=1687263838","JPK8pOzwWz4"],
-["fauconmillenium","Faucon Millenium","Luv Resval","s","Mustafar","2023-04-14","faucon-millenium/1687263742?i=1687263840","BMi1JBb3FBs"],
+["fauconmillenium","Faucon Millenium","Luv Resval ft. Gazo","g","Mustafar","2023-04-14","faucon-millenium/1687263742?i=1687263840","BMi1JBb3FBs"],
 ["bentley","Bentley","Luv Resval","s","Mustafar","2023-05-19","bentley/1687263742?i=1687263844","1683QZwB29M"],
 ["brillecommeunest","Brille comme une star","Luv Resval","s","Mustafar","2023-05-19","brille-comme-une-star/1687263742?i=1687263845","nbWVwmOzMcE"],
 ["marley","Marley","Luv Resval","s","Mustafar","2023-05-19","marley/1687263742?i=1687263847","bjMtohKvhvM"],

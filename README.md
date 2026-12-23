@@ -9,7 +9,8 @@ Site statique : HTML, CSS et JavaScript classique. Aucune dépendance, aucune é
 ## Structure
 
 ```
-index.html            accueil : mini-tournoi, un artiste par carte, lancement solo / à plusieurs, dernières parties
+index.html            accueil : deux grandes cartes (Tournois, Mini-jeux) et les dernières parties ;
+                      index.html#tournois : les concepts, les artistes, lancement solo / à plusieurs
 jouer.html            l'app de duels (jouer.html?p=<id de la partie>)
 mes-classements.html  toutes les parties, en cours et terminées
 jeux.html             les 11 mini-jeux (jeux.html#blind, #top5, #grille…)
@@ -20,17 +21,17 @@ js/config.js          URL et clé publique Supabase (vides = site sans comptes)
 js/commun.js          outils communs : stockage des parties, chargement des artistes
 js/nuage.js           comptes et sauvegarde en ligne (Supabase, chargé depuis jsDelivr)
 js/parties.js         liste des parties, suppression, import d'une sauvegarde
-js/accueil.js         cartes artistes et fenêtre de lancement
+js/accueil.js         accueil, liste des tournois et fenêtre de lancement
 js/compte.js          page Compte
 js/stats.js           « Tes stats », calculées à partir des parties (page Compte)
 js/moteur.js          calcul des classements (tri fusion + vérification finale), sans affichage
 js/duels.js           page de jeu : vues Duel / Classements / Choix / Sons / Réglages
 js/comparer.js        page Comparer
 js/jeux.js            mini-jeux : menu, écrans, son, recherche, records (objet MJ)
-js/jeux-solo.js       top 5 à l'aveugle (sons, albums, rappeurs), blind test, émojis, 3 indices
-js/jeux-culture.js    relie-les, le plus de streams, la grille
-js/jeux-potes.js      15 € pour ton équipe, l'imposteur, blind test en équipe
-data/artistes.js      la liste des cartes de l'accueil
+js/jeux-solo.js       top 5 à l'aveugle (sons, albums, rappeurs), blind test, quiz émojis, qui est-ce
+js/jeux-culture.js    relie deux rappeurs, qui a le plus de streams, morpion
+js/jeux-potes.js      ton équipe à 15 €, l'imposteur, blind test en équipe
+data/artistes.js      la liste des tournois (« concept: true » : rangé avec les concepts)
 data/huntrill.js      les sons de Huntrill (un fichier par artiste ; format détaillé en haut de data/booba.js)
 data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)
 data/jeux-*.js        données des mini-jeux (rappeurs, feats, streams, émojis, sons), relevées en décembre 2026

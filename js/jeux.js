@@ -4,7 +4,7 @@
 window.MJ = (function () {
 'use strict';
 const A = window.APPRAP, esc = A.esc, main = document.getElementById('jeux');
-const JEUX = [], GROUPES = [['seul', 'Vite fait'], ['culture', 'Pour les calés'], ['potes', 'Entre potes']];
+const JEUX = [];
 
 // ---- petits outils ----
 // un texte sans accents, majuscules ni ponctuation, pour comparer des titres et des noms
@@ -14,7 +14,7 @@ const melange = l => { const o = l.slice(); for (let i = o.length - 1; i > 0; i-
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 // ---- données : data/jeux-<nom>.js remplit window.JEUX[nom], chargé seulement quand un jeu en a besoin ----
-const VERSION = 1, attente = {};
+const VERSION = 2, attente = {};
 function charger(...noms) {
   return Promise.all(noms.map(nom => (window.JEUX || {})[nom] || (attente[nom] = attente[nom] || new Promise((ok, ko) => {
     const s = document.createElement('script');
@@ -118,7 +118,7 @@ function joue(url, duree, avance, stop) {
   suivi = setInterval(() => {
     if (avance) avance(Math.min(son.currentTime, duree));
     if (son.currentTime >= duree || son.ended) { silence(); if (stop) stop(); }
-  }, 25);
+  }, 10);
   return son.play().catch(e => { if (e.name !== 'AbortError') { silence(); if (stop) stop(e); } });
 }
 const pause = () => son.pause(), reprendre = () => son.play().catch(() => {});
@@ -174,8 +174,8 @@ const PLUS = ['#00707a', '#5a5a00'], couleur = i => [...A.COULEURS, ...PLUS][i %
 // ---- menu et navigation (#nom-du-jeu) ----
 function menu() {
   const r = records();
-  main.innerHTML = `<h1 class="sec" style="font-size:clamp(48px,7vw,80px);margin-top:32px">Mini-jeux</h1><p class="note" style="margin:0;font-size:16px">Des parties de 2 à 10 minutes, seul ou autour du même écran. Rien à installer, rien à créer.</p>
-    ${GROUPES.map(([g, t]) => `<h2 class="sec">${t}</h2><div class="artists">${JEUX.filter(j => j.groupe === g).map(j => `<a class="artist jeu" href="#${j.id}" data-d="${esc(j.deco)}"><span class="an">${esc(j.nom)}</span><span class="ai">${esc(j.infos)}</span><span class="am">${esc(j.meta)}${Number.isFinite(r[j.id]) && r[j.id] > 0 ? ` · record : ${esc(r[j.id])}` : ''}</span></a>`).join('')}</div>`).join('')}`;
+  main.innerHTML = `<p class="retour"><a class="linkish" href="index.html">← Accueil</a></p><h1 class="sec titre-page">Mini-jeux</h1><p class="note chapo">Des parties de 1 à 10 minutes, seul ou autour du même écran. Rien à installer, rien à créer.</p>
+    <div class="artists liste-jeux">${JEUX.map(j => `<a class="artist jeu" href="#${j.id}" data-d="${esc(j.deco)}"><span class="an">${esc(j.nom)}</span><span class="ai">${esc(j.infos)}</span><span class="am">${esc(j.meta)}${Number.isFinite(r[j.id]) && r[j.id] > 0 ? ` · record : ${esc(r[j.id])}` : ''}</span></a>`).join('')}</div>`;
   scene = main; actions = {};
 }
 function route() {

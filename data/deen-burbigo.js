@@ -107,7 +107,7 @@ sons: [
 ["greenpeace","Greenpeace","Perso ft. Avicen et Deen Burbigo","f","Gratte Ciel (Perso)","2016-02-12","greenpeace-feat-avicen-et-deen-burbigo/1077397200?i=1077398081","NIgwllPqEEg"],
 ["formatfamilial","Format familial","Jehkyl ft. Deen Burbigo","f","#CVPP (CouillesVidesPochesPleines) (Jehkyl)","2016-04-08","format-familial-feat-deen-burbigo/1093166345?i=1093166481","JSA5aN3RILU"],
 ["pourlesmiens","Pour les miens","Jehkyl ft. Deen Burbigo","f","#CVPP (CouillesVidesPochesPleines) (Jehkyl)","2016-04-08","pour-les-miens-feat-deen-burbigo/1093166345?i=1093166396","pJ0pybyy8cE"],
-["lucbresson","Luc Bresson","Deen Burbigo","s","Booska Pefra, Vol. 2","2016-04-15","luc-bresson/1093474064?i=1093474074","3pjLRnzhly8"],
+["lucbresson","Luc Bresson","Deen Burbigo ft. Nekfeu","g","Booska Pefra, Vol. 2","2016-04-15","luc-bresson/1093474064?i=1093474074","3pjLRnzhly8"],
 ["booskafluide","Booska fluide","Deen Burbigo","s","Booska Pefra, Vol. 4","2017-07-07","booska-fluide/1849419125?i=1849419126","_rbLLGa6wzg"],
 ["sablier","Sablier","Nemir ft. Deen Burbigo","f","Hors-Série (Nemir)","2018-04-13","sablier-feat-deen-burbigo/1369922062?i=1369922075","fYIwA81u52E"],
 ["periple","Périple","Veerus ft. Deen Burbigo","f","Iceberg Slim (Veerus)","2018-04-20","p%C3%A9riple-feat-deen-burbigo/1359221661?i=1359222086","BasfC16VR4U"],

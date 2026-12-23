@@ -23,7 +23,7 @@ function rendre() {
   const montre = limite ? L.slice(0, limite) : L;
   let html = '';
   if (actif && !c && L.length) html += `<div class="warn">Ces parties ne sont que dans ce navigateur. <a class="linkish" href="compte.html?nouveau=1">Crée un compte</a> pour les garder et les retrouver sur tous tes appareils.</div>`;
-  if (!L.length) html += `<div class="empty small"><p>Aucune partie pour l’instant. <a class="linkish" href="index.html#artistes">Choisis un tournoi</a> pour commencer.</p></div>`;
+  if (!L.length) html += `<div class="empty small"><p>Aucune partie pour l’instant. <a class="linkish" href="index.html#tournois">Choisis un tournoi</a> pour commencer.</p></div>`;
   else if (limite) html += montre.map(ligne).join('');
   else {
     const enCours = L.filter(p => !p.resume.fini), finies = L.filter(p => p.resume.fini);

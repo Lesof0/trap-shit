@@ -1,11 +1,11 @@
-/* Trap-Shit : mini-jeux « Pour les calés » : relier deux rappeurs par leurs feats, le plus de streams, la grille 3×3. */
+/* Trap-Shit : mini-jeux : relier deux rappeurs par leurs feats, le plus de streams, le morpion. */
 (function () {
 'use strict';
 const J = window.MJ, A = J.A, esc = J.esc, vue = J.vue;
 
 // ---- relie deux rappeurs ----
 let nivRelie = 'connus';
-J.ajouter({ id: 'relie', groupe: 'culture', nom: 'Relie-les', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '460 artistes · 2 min',
+J.ajouter({ id: 'relie', nom: 'Relie deux rappeurs', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '460 artistes · 2 min',
   regle: 'Va du premier rappeur au second en passant par des gens qui ont fait un son ensemble. Le moins d’étapes possible.',
   ouvrir() {
     J.avec(J.charger('feats', 'rappeurs'), ([F, R]) => {
@@ -46,7 +46,7 @@ J.ajouter({ id: 'relie', groupe: 'culture', nom: 'Relie-les', deco: '↔', infos
 
 // ---- le plus de streams ----
 const M = n => Math.round(n) + ' millions';
-J.ajouter({ id: 'streams', groupe: 'culture', nom: 'Le plus de streams', deco: '+/−', infos: 'Deux sons : lequel a été le plus écouté sur Spotify ? Une erreur et c’est fini.', meta: '1 560 sons · 2 min',
+J.ajouter({ id: 'streams', nom: 'Qui a le plus de streams ?', deco: '+/−', infos: 'Deux sons : lequel a été le plus écouté sur Spotify ? Une erreur et c’est fini.', meta: '1 560 sons · 2 min',
   regle: 'Touche le son le plus écouté sur Spotify. Les écarts se resserrent à chaque bonne réponse.',
   ouvrir() {
     J.avec(J.charger('streams', 'rappeurs'), ([S, R]) => {
@@ -75,7 +75,7 @@ J.ajouter({ id: 'streams', groupe: 'culture', nom: 'Le plus de streams', deco: '
     }, this.ouvrir.bind(this));
   } });
 
-// ---- grille 3×3 ----
+// ---- morpion (grille 3×3) ----
 const mots = s => J.plat(s.t).split(' ').filter(Boolean), an = s => +s.d.slice(0, 4);
 // invités d'un son : « Booba ft. Damso & Siboy » → damso, siboy
 const invites = s => s.c.split(/ ft\.? | feat\.? | x |, | & /i).map(x => J.plat(x)).filter(Boolean);
@@ -105,7 +105,7 @@ async function uneGrille() {
   }
   throw new Error('grille introuvable');
 }
-J.ajouter({ id: 'grille', groupe: 'culture', nom: 'La grille', deco: '3×3', infos: '9 cases : trouve un son qui colle à la fois au rappeur et à la colonne.', meta: '9 essais · 5 min',
+J.ajouter({ id: 'grille', nom: 'Morpion', deco: 'X O', infos: '9 cases : trouve un son qui colle à la fois au rappeur et à la colonne.', meta: '9 essais · 5 min',
   regle: 'Dans chaque case, un son du rappeur de la ligne qui respecte la colonne. 9 essais pour 9 cases, et un son ne sert qu’une fois.',
   ouvrir() {
     const lancer = () => J.avec(uneGrille(), ({ arts, cols }) => {

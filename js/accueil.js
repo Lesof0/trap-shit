@@ -1,16 +1,26 @@
-/* Trap-Shit : page d'accueil (cartes artistes et lancement d'une partie). La liste des parties est dans js/parties.js. */
+/* Trap-Shit : page d'accueil (cartes Tournois / Mini-jeux), liste des tournois (index.html#tournois) et lancement d'une partie. La liste des parties est dans js/parties.js. */
 (function () {
 'use strict';
 const A = window.APPRAP, esc = A.esc, $ = s => document.querySelector(s);
 const dlg = $('#lancer');
 let st = null; // état de la fenêtre de lancement
 
-// ---- cartes artistes ----
-function vArtistes() {
-  $('#artists').innerHTML = A.ARTISTES.map(a => a.fichier
+// ---- cartes des tournois : les concepts, puis les artistes ----
+const cartes = l => l.map(a => a.fichier
     ? `<button class="artist" data-art="${esc(a.id)}"><span class="an">${esc(a.nom)}</span><span class="ai">${esc(a.infos || '')}</span><span class="go">Lancer ▶</span></button>`
     : `<button class="artist" disabled><span class="an">${esc(a.nom)}</span><span class="ai">Bientôt</span></button>`).join('');
+$('#concepts').insertAdjacentHTML('beforeend', cartes(A.ARTISTES.filter(a => a.concept)));
+$('#artists').innerHTML = cartes(A.ARTISTES.filter(a => !a.concept));
+
+// ---- accueil ou liste des tournois, selon l'adresse ----
+const TITRE = document.title;
+function route() {
+  const t = ['#tournois', '#artistes', '#mini'].includes(location.hash); // #artistes : ancienne adresse
+  $('#accueil').hidden = t; $('#vue-tournois').hidden = !t;
+  document.title = t ? 'Tournois · Trap-Shit' : TITRE;
+  scrollTo(0, 0);
 }
+addEventListener('hashchange', () => { if (dlg.open) dlg.close(); route(); });
 
 // ---- fenêtre de lancement ----
 const depart = plus => ({ mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], ...plus });
@@ -176,7 +186,7 @@ dlg.addEventListener('change', e => {
 dlg.addEventListener('submit', e => { e.preventDefault(); lancer(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // clic sur le fond : fermer
 
-vArtistes();
+route();
 // « Tirer un autre album », à la fin d'un mini-tournoi (js/duels.js)
-if (location.hash === '#mini') { history.replaceState(null, '', location.pathname); ouvrirMini(); }
+if (location.hash === '#mini') { history.replaceState(null, '', '#tournois'); ouvrirMini(); }
 })();

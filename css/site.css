@@ -60,18 +60,13 @@ footer{border-top:2px solid var(--ink);margin-top:48px;padding:16px 0;font-size:
 
 /* ---- accueil ---- */
 .hero{background:var(--jaune);border-bottom:2px solid var(--ink)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 48px;align-items:center;padding-block:clamp(20px,3vw,36px)}
+.hero .wrap{padding-block:clamp(18px,2.6vw,30px)}
 .hero h1{font-size:clamp(44px,5.4vw,76px);text-transform:uppercase;line-height:.92}
 .hero p{font-size:clamp(16px,1.4vw,18px);max-width:38em;margin:12px 0 0;font-weight:500}
-.affiche{background:var(--ink);color:#fff;padding:14px 18px;transform:rotate(1.5deg);box-shadow:8px 8px 0 var(--rouge);display:grid;gap:2px;text-align:center}
-.affiche small{font-weight:700;color:var(--jaune);font-size:14px}
-.affiche b{font:900 clamp(30px,3.4vw,46px)/1 'Big Shoulders Display',Impact,sans-serif;overflow-wrap:anywhere}
-.affiche i{font:900 italic 32px/1 'Big Shoulders Display',Impact,sans-serif;color:var(--rouge)}
-.affiche span{font-size:14px;color:#cfcac2}
-@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.affiche{max-width:380px;justify-self:center;width:100%}}
 .sec{font-size:clamp(34px,4vw,48px);margin:44px 0 14px;text-transform:uppercase;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .sec span{font:700 15px Archivo,sans-serif;color:var(--mute);text-transform:none}
 .sec a{text-decoration:none}.sec a:hover{background:var(--jaune)}
+.titre-page{font-size:clamp(48px,7vw,80px);margin-top:14px}.chapo{margin:0;font-size:16px;max-width:62ch}
 .sec.small{font-size:28px;margin:30px 0 4px}
 .artists{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
 .artist{position:relative;min-height:210px;border:2px solid var(--ink);border-radius:4px;padding:20px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;background:var(--ink);color:#fff;box-shadow:6px 6px 0 var(--jaune)}
@@ -91,6 +86,15 @@ footer{border-top:2px solid var(--ink);margin-top:48px;padding:16px 0;font-size:
 .mini .go{background:var(--ink);color:#fff}
 .mini:not(:disabled):hover{box-shadow:8px 8px 0 var(--ink)}
 @media(max-width:600px){.mini{box-shadow:4px 4px 0 var(--rouge)}.mini::before{top:auto;bottom:-6px;right:0;font-size:76px}.mini .an,.mini .ai{padding-right:0}.mini .go{position:static;transform:none;margin-top:8px}}
+
+/* les deux grandes cartes de l'accueil : la même carte en plus gros, toujours côte à côte */
+.portes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:28px}
+.porte{min-height:clamp(300px,34vw,400px);padding:clamp(84px,10.5vw,130px) 26px 26px;gap:12px;justify-content:flex-start;text-decoration:none}
+.porte::before{content:attr(data-d);font-size:clamp(220px,28vw,340px);top:-34px;right:-8px}
+.porte .an{font-size:min(114px,calc((50vw - 118px)/4.1));white-space:nowrap}.porte .ai{font-size:17px;max-width:34em}.porte .go{font-size:17px;padding:13px 22px;margin-top:auto}
+.porte+.porte{box-shadow:6px 6px 0 var(--rouge)}.porte+.porte:hover{box-shadow:8px 8px 0 var(--jaune)}
+.concepts{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+@media(max-width:600px){.portes{gap:12px;margin-top:18px}.porte{min-height:270px;padding:58px 12px 14px;gap:8px;box-shadow:4px 4px 0 var(--jaune)}.porte+.porte{box-shadow:4px 4px 0 var(--rouge)}.porte::before{font-size:130px;top:-12px;right:-4px}.porte .an{font-size:calc((50vw - 50px)/4.1);padding-right:0}.porte .ai{font-size:14px;padding-right:0}.porte .go{position:static;transform:none;align-self:stretch;text-align:center;font-size:14px;padding:11px 6px;margin-top:auto}}
 
 /* ---- liste des parties ---- */
 .party{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;border:2px solid var(--ink);padding:14px 16px;margin-top:12px}
@@ -329,7 +333,7 @@ ol.hist .ch{margin:0}ol.hist .ch button{min-height:48px;padding:8px 12px}
 @media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}.duo .vs{padding:4px 0}table{font-size:14px}th,td{padding:6px 4px}}
 
 /* ---- mini-jeux (jeux.html) ---- */
-.raccourcis{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.raccourcis .ghost{min-height:46px}
+.liste-jeux{margin-top:24px}
 .jeu{min-height:176px;text-decoration:none}
 .jeu::before{content:attr(data-d);top:-6px;right:8px;font-size:96px;color:#ffffff17}
 .jeu .an{font-size:clamp(32px,3.4vw,42px)}

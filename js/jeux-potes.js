@@ -1,4 +1,4 @@
-/* Trap-Shit : mini-jeux « Entre potes », autour du même écran : 15 € pour ton équipe, l'imposteur, blind test en équipe. */
+/* Trap-Shit : mini-jeux, autour du même écran : 15 € pour ton équipe, l'imposteur, blind test en équipe. */
 (function () {
 'use strict';
 const J = window.MJ, esc = J.esc, vue = J.vue;
@@ -6,7 +6,7 @@ const J = window.MJ, esc = J.esc, vue = J.vue;
 // ---- 15 € ----
 const LIGNES = [['L’ancien', p => p[3] === 1], ['Années 2010', p => p[3] === 2], ['Nouvelle école', p => p[3] === 3], ['Marseille et le Sud', p => p[4] === 'M'], ['Belgique, Suisse et régions', p => p[4] === 'B' || p[4] === 'R']];
 const BUDGET = 15;
-J.ajouter({ id: 'equipe', groupe: 'potes', nom: '15 € pour ton équipe', deco: '15€', infos: 'Cinq places, des rappeurs de 1 à 5 € : chacun monte son équipe avec le même budget.', meta: '1 à 6 joueurs · 5 min',
+J.ajouter({ id: 'equipe', nom: 'Ton équipe à 15 €', deco: '15€', infos: 'Cinq places, des rappeurs de 1 à 5 € : chacun monte son équipe avec le même budget.', meta: '1 à 6 joueurs · 5 min',
   regle: 'Tout le monde a le même tirage et 15 €. Un rappeur par ligne, les plus suivis coûtent plus cher.',
   ouvrir() {
     J.avec(J.charger('rappeurs'), ([R]) => {
@@ -47,7 +47,7 @@ J.ajouter({ id: 'equipe', groupe: 'potes', nom: '15 € pour ton équipe', deco:
 
 // ---- l'imposteur ----
 let nivImp = 'connus';
-J.ajouter({ id: 'imposteur', groupe: 'potes', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un. À vous de le trouver.', meta: '3 à 8 joueurs · 1 téléphone · 5 min',
+J.ajouter({ id: 'imposteur', nom: 'L’imposteur', deco: '?!', infos: 'Vous avez tous le même rappeur sur votre carte, sauf un. À vous de le trouver.', meta: '3 à 8 joueurs · 1 téléphone · 5 min',
   regle: 'Chacun regarde sa carte en secret. Tout le monde a le même rappeur, sauf un : l’imposteur, qui ne sait pas que c’est lui.',
   ouvrir() {
     J.avec(J.charger('rappeurs'), ([R]) => {
@@ -79,7 +79,7 @@ const TOUCHES = ['a', 'p', 'v', 'm'];
 let nbSons = '10', quiEquipe = '', touche = null;
 addEventListener('keydown', e => { if (touche && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT)$/.test(e.target.tagName)) touche(e.key.toLowerCase(), e); });
 addEventListener('hashchange', () => { touche = null; });
-J.ajouter({ id: 'buzzer', groupe: 'potes', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze répond à voix haute.', meta: '🎧 Avec le son · 2 à 4 équipes · 10 min',
+J.ajouter({ id: 'buzzer', nom: 'Blind test en équipe', deco: 'BUZZ', infos: 'Le son démarre, la première équipe qui buzze répond à voix haute.', meta: '🎧 Avec le son · 2 à 4 équipes · 10 min',
   regle: 'Le son part, la première équipe qui buzze l’arrête et répond à voix haute. 2 points pour le titre et l’artiste, 1 pour un seul des deux.',
   ouvrir() {
     J.avec(J.charger('sons'), ([D]) => {
