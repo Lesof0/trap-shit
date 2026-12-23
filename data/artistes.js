@@ -2,12 +2,12 @@
    « fichier » : le fichier de données de l'artiste. Sans fichier, la carte s'affiche « Bientôt ».
    Pour ajouter un artiste : copier data/huntrill.js (ou data/projets-2026.js pour classer des albums), le remplir, puis l'ajouter ici. */
 APPRAP.ARTISTES = [
-  { id: 'huntrill', nom: 'Huntrill', infos: '67 sons depuis 2022 · solos et feats', fichier: 'data/huntrill.js?v=8' },
+  { id: 'huntrill', nom: 'Huntrill', infos: '67 sons depuis 2022 · solos et feats', fichier: 'data/huntrill.js?v=9' },
   { id: 'projets-2026', nom: 'Projets 2026', infos: '862 albums, mixtapes et EP sortis cette année', fichier: 'data/projets-2026.js?v=2' },
-  { id: 'booba', nom: 'Booba', infos: '321 sons de 1996 à 2026 · solos, feats et Lunatic', fichier: 'data/booba.js?v=2' },
+  { id: 'booba', nom: 'Booba', infos: '321 sons de 1996 à 2026 · solos, feats et Lunatic', fichier: 'data/booba.js?v=3' },
   { id: 'damso', nom: 'Damso', infos: '166 sons de 2012 à 2025 · solos et feats', fichier: 'data/damso.js?v=2' },
   { id: 'luv-resval', nom: 'Luv Resval', infos: '141 sons de 2014 à 2026 · solos et feats', fichier: 'data/luv-resval.js?v=2' },
-  { id: 'jolagreen23', nom: 'Jolagreen23', infos: '145 sons de 2021 à 2026 · solos et feats', fichier: 'data/jolagreen23.js?v=1' },
+  { id: 'jolagreen23', nom: 'Jolagreen23', infos: '145 sons de 2021 à 2026 · solos et feats', fichier: 'data/jolagreen23.js?v=2' },
   { id: 'deen-burbigo', nom: 'Deen Burbigo', infos: '113 sons de 2011 à 2025 · solos et feats', fichier: 'data/deen-burbigo.js?v=2' },
   { id: 'hamza', nom: 'Hamza', infos: '243 sons de 2015 à 2026 · solos et feats', fichier: 'data/hamza.js?v=1' },
   { id: 'freeze-corleone', nom: 'Freeze Corleone', infos: '195 sons de 2014 à 2026 · solos et feats', fichier: 'data/freeze-corleone.js?v=2' },

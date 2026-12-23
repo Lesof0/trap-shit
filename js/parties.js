@@ -14,7 +14,7 @@ function ligne(p) {
   const r = p.resume;
   return `<article class="party"><div><h3>${esc(nomArtiste(p.artiste))}<span>${p.joueurs.length > 1 ? 'À plusieurs' : 'Solo'}</span></h3>
     <div class="who">${p.joueurs.map(j => `<span style="--c:${j.couleur}">${esc(j.nom)}</span>`).join('')}</div>
-    <p class="sub">${r.fini ? 'Terminée' : 'En cours'} · ${r.choix} choix · ${r.fini ? 'finie' : 'dernier choix'} le ${quand(p.maj)}</p></div>
+    <p class="sub">${r.genre ? A.GENRES[r.genre] + ' · ' : ''}${r.fini ? 'Terminée' : 'En cours'} · ${r.choix} choix · ${r.fini ? 'finie' : r.choix ? 'dernier choix' : 'créée'} le ${quand(p.maj)}${A.store.brouillon(p.id) ? ' · sélection en préparation' : ''}</p></div>
     <div class="pa"><a class="primary" href="jouer.html?p=${encodeURIComponent(p.id)}">${r.fini ? 'Voir les classements' : 'Reprendre'}</a>
     <button class="ghost" data-del="${esc(p.id)}">Supprimer</button></div></article>`;
 }

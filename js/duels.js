@@ -23,9 +23,14 @@ const ID_OK = /^[a-z0-9-]{1,40}$/;
     view.innerHTML = `<div class="empty"><h2>Impossible de charger ce tournoi</h2><p><a class="btn" href="index.html">Retour à l’accueil</a></p></div>`;
     return;
   }
-  demarrer(ART, partie);
-  // la copie d'ici s'affiche tout de suite ; si le compte en a une plus récente (autre appareil), on recharge
-  if (compteEnLigne) N.tirerUne(pid).then(change => { if (change) location.reload(); else if (N.enAttente()) N.envoyer(); });
+  partie = A.store.get(pid); // elle a pu avancer, ou être supprimée, pendant le chargement
+  if (!partie) { location.replace('mes-classements.html'); return; }
+  const relire = demarrer(ART, partie);
+  // la partie a avancé ailleurs : autre onglet, ou autre appareil (js/nuage.js la reçoit quand on revient sur l'onglet)
+  addEventListener('storage', e => { if (e.key === null || e.key === 'apprap-partie-' + pid) relire(); });
+  addEventListener('apprap-parties', relire);
+  // la copie d'ici s'affiche tout de suite ; le compte en a peut-être une plus récente
+  if (compteEnLigne) N.tirerUne(pid).then(change => { if (change) relire(); if (N.enAttente()) N.envoyer(); });
 })();
 
 function demarrer(ART, partie) {
@@ -38,17 +43,28 @@ majJoueurs();
 const nm = p => esc(NOM[p]), cv = p => `--c:${COL[p]}`, key = M.key;
 const FILE = location.protocol === 'file:';
 const ROUTES = ['classements', 'choix', 'sons', 'reglages'];
-let cfg = null, S = [], dec = {}, stamps = {}, curKey = null, tour = {}, draft = null, playing = null, who = null;
+let cfg = null, S = [], dec = {}, stamps = {}, curKey = null, tour = {}, playing = null, who = null;
+// draft : les sons décochés dans l'onglet Sons, pas encore appliqués (null : rien en préparation)
+let draft = null, genreSons = '', genreTop = '';
 let me = local.get('apprap-ecran-' + partie.id, 'all'), rand = local.get('apprap-rand', false), src = local.get('apprap-src', 'yt');
 if (me !== 'all' && !IDS.includes(me)) me = 'all';
 const shown = new Set(SOLO ? IDS : []);
 IDS.forEach(p => { dec[p] = {}; stamps[p] = {}; });
-document.title = 'Tournoi ' + ART.nom + ' · Trap-Shit';
-document.getElementById('artiste').textContent = 'Tournoi ' + ART.nom;
+// 'solo' ou 'feat' quand la partie ne porte que sur l'un des deux, sinon ''
+// (la sélection de départ mélange les deux, même si elle n'a parfois que des solos)
+const genreDe = () => {
+  const ex = new Set(cfg.excluded), depart = ex.size === ART.exclusParDefaut.length && ART.exclusParDefaut.every(id => ex.has(id));
+  const g = new Set(ART.genres && !depart ? S.map(id => A.genre(BY[id])) : []);
+  return g.size === 1 ? [...g][0] : '';
+};
 document.querySelector('#nav a[href="#sons"]').textContent = maj1(MOTS);
 const annoncer = t => { const el = document.getElementById('annonce'); if (el) { el.textContent = ''; setTimeout(() => { el.textContent = t; }, 50); } };
 
-function setCfg(c) { cfg = M.cfgPropre(c, ART, IDS); S = M.ordreDepart(ART, cfg); }
+function setCfg(c) {
+  cfg = M.cfgPropre(c, ART, IDS); S = M.ordreDepart(ART, cfg);
+  const g = genreDe(), t = 'Tournoi ' + ART.nom + (g ? ` · ${g}s` : '');
+  document.title = t + ' · Trap-Shit'; document.getElementById('artiste').textContent = t;
+}
 function compute() {
   const n = S.length, est = Math.max(1, A.estimation(n, cfg.verif, cfg.top)), st = {};
   for (const p of IDS) st[p] = cfg.present.includes(p) ? M.etat(dec[p], S, cfg.verif, cfg.top) : null;
@@ -71,7 +87,7 @@ function majSync() {
   let t, cls;
   if (!okLocal) { t = 'Échec de la sauvegarde (stockage plein ou bloqué)'; cls = 'ko'; }
   else if (N.actif && c && partie.compte === c.id) {
-    if (e === 'ok') { t = 'Enregistré dans ton compte'; cls = 'ok'; }
+    if (!N.enAttente(partie.id)) { t = 'Enregistré dans ton compte'; cls = 'ok'; }
     else if (e === 'erreur') { t = 'Pas encore envoyé au compte, gardé ici'; cls = 'wait'; }
     else if (e === 'quota') { t = 'Compte plein (50 parties max) : supprime une ancienne partie. Celle-ci reste gardée ici'; cls = 'ko'; }
     else { t = 'Envoi au compte…'; cls = 'ok'; }
@@ -80,14 +96,30 @@ function majSync() {
 }
 addEventListener('apprap-sync', majSync);
 function packed(p) { const o = {}; for (const k in dec[p]) o[k] = [dec[p][k], stamps[p][k] || 0]; return o; }
-function save(T, touch = true) {
-  T = T || compute();
+function remplir(T) {
   const ch = {}; IDS.forEach(p => { ch[p] = packed(p); });
   partie.choix = ch; partie.cfg = cfg; partie.joueurs = J;
-  partie.resume = { choix: IDS.reduce((n, p) => n + Object.keys(dec[p]).length, 0), fini: !T.cur };
+  partie.resume = { choix: IDS.reduce((n, p) => n + Object.keys(dec[p]).length, 0), fini: !T.cur, genre: genreDe() };
+}
+function save(T, touch = true) {
+  remplir(T);
   if (touch) partie.maj = Date.now();
   okLocal = A.store.save(partie);
   majSync();
+}
+// lit les réglages et les choix enregistrés de la partie, et la sélection en préparation
+function lire() {
+  setCfg(partie.cfg);
+  IDS.forEach(p => { const r = M.decisions(partie.choix[p], ART); dec[p] = r.d; stamps[p] = r.t; });
+  const b = A.store.brouillon(partie.id); draft = b ? new Set(A.exclus(ART, b)) : null;
+}
+// la partie a avancé dans un autre onglet ou sur un autre appareil : on reprend cette version, sinon le prochain choix d'ici l'effacerait
+function relire() {
+  const p = A.store.get(partie.id);
+  if (!p) { location.reload(); return; } // supprimée, ou compte déconnecté
+  if (p.rev <= partie.rev) return;
+  p.joueurs.forEach(j => { const x = J.find(y => y.id === j.id); if (x) Object.assign(x, j); });
+  Object.assign(partie, p, { joueurs: J }); majJoueurs(); lire(); render(); majSync();
 }
 // laisser l'écran se mettre à jour avant d'écrire (le vote reste fluide sur téléphone)
 const ensuite = f => setTimeout(f, 0);
@@ -162,15 +194,29 @@ function juryH(T) {
 function podiumH(order) {
   return `<div class="podium">${order.slice(0, 3).map((id, i) => `<div><em>${i + 1}</em><b>${esc(BY[id].t)}</b><span>${esc(BY[id].c)}</span></div>`).join('')}</div>`;
 }
+// sélection en préparation, pas encore appliquée : rappelée dans l'onglet Duel
+const enAttente = () => { if (!draft) return false; const ex = new Set(cfg.excluded); return draft.size !== ex.size || [...draft].some(id => !ex.has(id)); };
+function attenteH() {
+  if (!enAttente()) return '';
+  const n = SONGS.length - draft.size;
+  return `<div class="warn attente" id="attente"><p>Ta sélection de ${MOTS} t’attend : ${n} ${n > 1 ? MOTS + ' cochés' : MOT + ' coché'}, pas encore appliquée à cette partie.</p>
+    <div class="row">${n > 1 ? '<button class="ghost" data-apply="1">Appliquer</button>' : ''}<a class="ghost" href="#sons">${n > 1 ? 'La revoir' : 'La continuer'}</a><button class="lien" data-annuler="1">L’annuler</button></div></div>`;
+}
+// oublie la sélection en préparation ; dans l'onglet Duel, retire seulement le rappel (la vidéo en cours n'est pas coupée) et renvoie true
+function finAttente() {
+  draft = null; A.store.oublierBrouillon(partie.id);
+  const el = document.getElementById('attente'); if (el) el.remove();
+  return !!el;
+}
 function vDuel(T) {
   const m = T.cur;
-  if (!m) return vFin(T);
+  if (!m) return attenteH() + vFin(T);
   const [a, b] = m.pair, votant = votantUnique(T);
   const warn = FILE ? `<div class="warn">Le lecteur vidéo ne marche pas quand le fichier est ouvert directement (YouTube affiche « erreur 153 »). En local, lance <code>python -m http.server 8000</code> dans le dossier du site, puis ouvre <code>http://localhost:8000</code>.</div>` : '';
   const tools = `<div class="tools"><button class="lien" data-undo="1"><span aria-hidden="true">↶</span> Annuler le dernier choix</button><button class="lien" data-shuffle="1"${T.left < 2 ? ' disabled' : ''}>Autre duel au hasard</button>
     <label class="coche"><input type="checkbox" name="rand" ${rand ? 'checked' : ''}>Toujours au hasard</label></div>
     <p class="note">${SOLO ? '' : `Quand vos choix divergent, chacun a ses propres duels, par tours de ${M.TOUR}. Le duel suivant arrive quand tous les concernés ont choisi. `}Le hasard ne change que l’ordre des duels : le classement final est le même.</p>`;
-  return roundH(T) + warn + `<section class="ring${votant ? ' vote' : ''}" aria-label="Duel">${coin(a, 0, votant)}<div class="vs" aria-hidden="true">VS</div>${coin(b, 1, votant)}</section>`
+  return attenteH() + roundH(T) + warn + `<section class="ring${votant ? ' vote' : ''}" aria-label="Duel">${coin(a, 0, votant)}<div class="vs" aria-hidden="true">VS</div>${coin(b, 1, votant)}</section>`
     + (votant ? '' : juryH(T)) + tools;
 }
 function vFin(T) {
@@ -189,10 +235,10 @@ function suiteH(T) {
   const fait = Math.max(...cfg.present.map(p => T.st[p].cmp)), encore = Math.max(10, A.estimation(T.n, cfg.verif) - fait);
   return `<p class="note">Les ${cfg.top} premières places sont exactes, la suite est rangée en groupes ex aequo. <button class="linkish" data-tout="1">Départager aussi la suite</button> (environ ${encore} duels de plus${cfg.present.length > 1 ? ' par personne' : ''}, tes choix sont gardés).</p>`;
 }
-function moyenne(sel, T) {
+function moyenne(sel, T, garde) {
   // à égalité (partie rapide), un son compte pour la place du milieu de son groupe
-  const pos = Object.create(null), pl = A.places(T.n, cfg.top); sel.forEach(p => ordre(p, T).forEach((id, i) => { (pos[id] = pos[id] || Object.create(null))[p] = pl[i]; }));
-  return T.S.map(id => { const pp = sel.map(p => pos[id][p]), r = pp.map(x => x.m), avg = r.reduce((x, y) => x + y, 0) / r.length; return { id, r, lib: pp.map(A.libPlace), avg, gap: Math.max(...r) - Math.min(...r) }; })
+  const pos = sel.map(p => A.placesDe(ordre(p, T), cfg.top, garde));
+  return T.S.filter(id => !garde || garde.has(id)).map(id => { const pp = pos.map(m => m.get(id)), r = pp.map(x => x.m), avg = r.reduce((x, y) => x + y, 0) / r.length; return { id, r, lib: pp.map(A.libPlace), avg, gap: Math.max(...r) - Math.min(...r) }; })
     .sort((x, y) => x.avg - y.avg || x.gap - y.gap);
 }
 function vClassements(T) {
@@ -200,9 +246,13 @@ function vClassements(T) {
   const chips = SOLO ? '' : `<div class="chips"><span class="note" style="margin:0">Afficher :</span>${cfg.present.map(p => `<button class="chip" style="${cv(p)}" data-show="${p}" aria-pressed="${shown.has(p)}">${nm(p)}</button>`).join('')}
     <button class="ghost" data-show="*all">Tout le monde</button><button class="ghost" data-show="*none">Personne</button></div>`;
   if (!sel.length) return chips + `<div class="empty"><h2>Rien d’affiché</h2><p>Touche un prénom pour voir son classement, ou plusieurs pour les comparer.</p></div>`;
-  let html = chips + `<p class="note">${SOLO ? 'Ton classement, construit uniquement avec tes choix.' : 'Un classement par personne, construit uniquement avec ses propres choix.'} Tant qu’il n’est pas fini, il est provisoire (trié par % de duels gagnés).${A.estCourt(T.n, cfg.top) ? ` Partie rapide : top ${cfg.top} exact, puis des groupes ex aequo rangés avec tes choix. Pour tout départager : onglet Réglages.` : ''}</p>`;
+  // séparer solos et feats (s'il y a au moins deux sons de chaque)
+  const parGenre = g => S.filter(id => A.genre(BY[id]) === g), separer = ART.genres && parGenre('solo').length > 1 && parGenre('feat').length > 1;
+  if (!separer) genreTop = '';
+  const garde = genreTop ? new Set(parGenre(genreTop)) : null;
+  let html = chips + (separer ? genresH('gtop', genreTop, 'Classement à afficher', { '': S.length, solo: parGenre('solo').length, feat: parGenre('feat').length }) : '') + `<p class="note">${SOLO ? 'Ton classement, construit uniquement avec tes choix.' : 'Un classement par personne, construit uniquement avec ses propres choix.'} Tant qu’il n’est pas fini, il est provisoire (trié par % de duels gagnés).${A.estCourt(T.n, cfg.top) ? ` Partie rapide : top ${cfg.top} exact, puis des groupes ex aequo rangés avec tes choix. Pour tout départager : onglet Réglages.` : ''}${garde ? ` Ici, seulement les ${genreTop}s, renumérotés entre eux.` : ''}</p>`;
   if (sel.length > 1) {
-    const rows = moyenne(sel, T), fin = sel.every(p => T.st[p].done), fort = Math.max(10, T.n * .4);
+    const rows = moyenne(sel, T, garde), fin = sel.every(p => T.st[p].done), fort = Math.max(10, rows.length * .4);
     html += `<h2 class="sec small">Classement moyen</h2><p class="note">${fin ? '' : 'Au moins un classement n’est pas fini : celui-ci est provisoire. '}Trié par place moyenne ; à égalité, le ${MOT} sur lequel vous êtes le plus d’accord passe devant. L’écart surligné montre un gros désaccord.</p>
     <div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col" class="son">${maj1(MOT)}</th><th scope="col">Moyenne</th>${sel.map(p => `<th scope="col" style="color:${COL[p]}">${nm(p)}</th>`).join('')}<th scope="col">Écart</th></tr></thead>
     <tbody>${rows.map((r, n) => `<tr><td class="rk">${n + 1}</td><td class="son"><b>${esc(BY[r.id].t)}</b> <span class="sub">${esc(BY[r.id].c)}</span></td><td class="mv">${r.avg.toFixed(1).replace('.', ',')}</td>${r.lib.map(x => `<td>${x}</td>`).join('')}<td>${r.gap >= fort ? `<span class="gap">${Math.round(r.gap)}<span class="vh"> (gros désaccord)</span></span>` : Math.round(r.gap)}</td></tr>`).join('')}</tbody></table></div>
@@ -211,7 +261,7 @@ function vClassements(T) {
   html += `<div class="tops${sel.length === 1 ? ' one' : ''}">${sel.map(p => {
     const st = T.st[p];
     return `<section class="palm" style="${cv(p)}"><header><h3>${nm(p)}</h3><p class="s">${st.done ? 'Définitif · ' + st.cmp + ' choix' : st.phase === 'verif' ? 'Vérification en cours (' + st.pos + '/' + st.verifs + ')' : 'Provisoire · ' + st.cmp + ' choix'}</p></header>
-      ${A.listeTop(BY, ordre(p, T), cfg.top)}
+      ${A.listeTop(BY, ordre(p, T), cfg.top, garde)}
       ${st.done ? `<div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button></div>` : ''}</section>`;
   }).join('')}</div>`;
   return html;
@@ -225,42 +275,50 @@ function vChoix(T) {
   ${n ? `<ol class="hist" reversed style="${cv(p)}">${ks.map(k => { const [a, b] = k.split('|'), w = dec[p][k]; return `<li><div class="ch">${[a, b].map(id => `<button data-fix="${p}|${k}|${id}" aria-pressed="${w === id}">${esc(BY[id].t)}</button>`).join('')}</div></li>`; }).join('')}</ol>`
     : `<div class="empty"><h2>Aucun choix pour l’instant</h2><p>Les duels ${SOLO ? '' : 'de ' + nm(p) + ' '}apparaîtront ici.</p></div>`}`;
 }
-// filtre de l'onglet de sélection (longues listes) : sans accents ni majuscules
+// trois boutons : tout, solos, feats (« nom » : l'attribut data-… du bouton)
+const genresH = (nom, actuel, titre, nb) => `<div class="bascule" role="group" aria-label="${titre}">${[['', 'Tout'], ['solo', 'Solos'], ['feat', 'Feats']].map(([g, lib]) => `<button type="button" data-${nom}="${g}" aria-pressed="${g === actuel}">${lib} <span>${nb[g]}</span></button>`).join('')}</div>`;
+// filtre de l'onglet de sélection : solos ou feats, et pour les longues listes un texte (sans accents ni majuscules) ou les sons cochés
 const simple = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 function filtrer() {
-  const q = simple(document.getElementById('cherche').value.trim()), seuls = document.getElementById('coches').checked;
+  const ch = document.getElementById('cherche'), q = ch ? simple(ch.value.trim()) : '', seuls = !!ch && document.getElementById('coches').checked, filtre = !!(q || seuls || genreSons);
   let n = 0;
   view.querySelectorAll('.proj').forEach(g => {
     let vus = 0;
-    g.querySelectorAll('.song').forEach(l => { const id = l.querySelector('input').dataset.inc, s = BY[id], ok = (!q || simple(s.t + ' ' + s.c).includes(q)) && (!seuls || !draft.has(id)); l.hidden = !ok; if (ok) vus++; });
+    g.querySelectorAll('.song').forEach(l => { const id = l.querySelector('input').dataset.inc, s = BY[id], ok = (!genreSons || A.genre(s) === genreSons) && (!q || simple(s.t + ' ' + s.c).includes(q)) && (!seuls || !draft.has(id)); l.hidden = !ok; if (ok) vus++; });
     g.hidden = !vus; n += vus;
   });
-  document.getElementById('aucun').textContent = q || seuls ? `${n} ${n > 1 ? MOTS : MOT} dans la liste` : '';
+  document.getElementById('aucun').textContent = filtre ? `${n} ${n > 1 ? MOTS : MOT} dans la liste${genreSons === 'solo' ? ' (un producteur crédité ne compte pas comme un feat)' : ''}` : '';
   // avec un filtre, les deux boutons ne touchent que ce qui est affiché
-  view.querySelectorAll('[data-tous]').forEach(b => { b.textContent = libTous(b.dataset.tous === '1', q || seuls); });
+  view.querySelectorAll('[data-tous]').forEach(b => { b.textContent = libTous(b.dataset.tous === '1', filtre); });
+  view.querySelectorAll('[data-gsons]').forEach(b => b.setAttribute('aria-pressed', b.dataset.gsons === genreSons));
 }
 const libTous = (oui, filtre) => (oui ? 'Tout cocher' : 'Tout décocher') + (filtre ? ' dans cette liste' : '');
-const resumeSons = n => `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif, cfg.top)} choix par personne.`;
-// après un changement de coches : le bouton Appliquer et le résumé
+const resumeSons = n => (n < 2 ? `Coche au moins 2 ${MOTS}.` : `Sélection : <b>${n}</b> ${MOTS}, environ ${A.estimation(n, cfg.verif, cfg.top)} choix par personne.`) + (enAttente() ? ' Gardée même si tu quittes la page.' : '');
+// après un changement de coches : on garde la sélection (même si on quitte la page), puis le bouton Appliquer et le résumé
 function majSons() {
-  const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons');
+  const n = SONGS.length - draft.size, ap = view.querySelector('[data-apply]'), info = document.getElementById('compte-sons'), annuler = view.querySelector('[data-annuler]'), attend = enAttente();
+  if (attend) A.store.garderBrouillon(partie.id, [...draft], ART.version); else A.store.oublierBrouillon(partie.id);
+  if (annuler) annuler.hidden = !attend;
   if (ap) { ap.disabled = n < 2; ap.textContent = `Appliquer (${n} ${n > 1 ? MOTS : MOT})`; }
-  if (info) info.innerHTML = n < 2 ? `Coche au moins 2 ${MOTS}.` : resumeSons(n);
+  if (info) info.innerHTML = resumeSons(n);
 }
 function cocherTous(oui) {
   view.querySelectorAll('.song:not([hidden]) input[data-inc]').forEach(c => { c.checked = oui; if (oui) draft.delete(c.dataset.inc); else draft.add(c.dataset.inc); });
-  majSons(); if (document.getElementById('cherche')) filtrer();
+  majSons(); filtrer();
   annoncer(`${SONGS.length - draft.size} ${MOTS} cochés`);
 }
 function vSons() {
   if (!draft) draft = new Set(cfg.excluded);
+  const nbGenre = g => SONGS.filter(s => A.genre(s) === g).length;
   const groups = {}; for (const s of SONGS) (groups[s.p] = groups[s.p] || []).push(s);
   const n = SONGS.length - draft.size;
   return `<p class="note">${SONGS.length} ${MOTS} depuis ${esc(ART.depuis || '')}${ART.sources ? ' (sources : ' + esc(ART.sources) + ')' : ''}. Décoche ce que vous ne voulez pas classer, puis applique. Les choix déjà faits sont gardés : un ${MOT} retiré puis remis retrouve ses duels.${ART.noteExclus ? ' ' + esc(ART.noteExclus) : ''}</p>
-  ${SONGS.length > 100 ? `<div class="filtre"><label class="fld">Chercher un titre ou un artiste<input type="search" id="cherche" autocomplete="off"></label><label class="coche"><input type="checkbox" id="coches">Voir seulement ce qui est coché</label></div><p class="note" id="aucun" role="status"></p>` : ''}
+  ${SONGS.length > 100 ? `<div class="filtre"><label class="fld">Chercher un titre ou un artiste<input type="search" id="cherche" autocomplete="off"></label><label class="coche"><input type="checkbox" id="coches">Voir seulement ce qui est coché</label></div>` : ''}
+  ${ART.genres ? genresH('gsons', genreSons, 'Sons à afficher', { '': SONGS.length, solo: nbGenre('solo'), feat: nbGenre('feat') }) : ''}
+  <p class="note" id="aucun" role="status"></p>
   <div class="tous"><button class="ghost" type="button" data-tous="1">${libTous(true)}</button><button class="ghost" type="button" data-tous="0">${libTous(false)}</button></div>
   ${Object.entries(groups).map(([p, ss]) => `<div class="proj"><h3>${esc(p)} <span>· ${MOT === 'son' ? [...new Set(ss.map(x => x.d.slice(0, 4)))].join(', ') + ' · ' : ''}${ss.length} ${ss.length > 1 ? MOTS : MOT}</span></h3>${ss.map(s => `<label class="song"><input type="checkbox" data-inc="${s.id}" ${draft.has(s.id) ? '' : 'checked'}><span><b>${esc(s.t)}</b> <span class="sub">${esc(s.c)}${KIND[s.k] ? ' · ' + esc(KIND[s.k]) : ''}</span></span></label>`).join('')}</div>`).join('')}
-  <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} ${MOTS})</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span></div>`;
+  <div class="stickybar"><button class="btn" data-apply="1"${n < 2 ? ' disabled' : ''}>Appliquer (${n} ${MOTS})</button><span class="note" id="compte-sons" style="margin:0">${resumeSons(n)}</span><button class="lien" type="button" data-annuler="1"${enAttente() ? '' : ' hidden'}>Annuler mes changements</button></div>`;
 }
 function opt(name, val, cur, label, type = 'radio') { return `<label class="opt"><input type="${type}" name="${name}" value="${esc(val)}" ${cur ? 'checked' : ''}>${label}</label>`; }
 function vReglages(T) {
@@ -300,6 +358,7 @@ function render(T) {
   view.dataset.pair = pair;
   const V = { classements: vClassements, choix: vChoix, sons: vSons, reglages: vReglages }[r] || vDuel;
   view.innerHTML = V(T);
+  if (r === 'sons' && genreSons) filtrer();
   if (nouveau) {
     annoncer('Nouveau duel : ' + BY[T.cur.pair[0]].t + ' contre ' + BY[T.cur.pair[1]].t);
     if (avaitFocus) (view.querySelector('.garde') || view.querySelector('#round')).focus({ preventScroll: true });
@@ -365,7 +424,10 @@ document.addEventListener('click', e => {
     if (best) { delete dec[best[0]][best[1]]; delete stamps[best[0]][best[1]]; curKey = best[1]; tour = { ...tour, n: Math.max(0, (tour.n || 0) - 1) }; const T = render(); ensuite(() => save(T)); annoncer('Dernier choix annulé.'); }
   }
   else if (d.tous) cocherTous(d.tous === '1');
-  else if (d.apply) { saveCfg({ ...cfg, excluded: [...draft] }); draft = null; location.hash = '#duel'; }
+  else if (d.apply) { const ex = [...draft]; finAttente(); saveCfg({ ...cfg, excluded: ex }); location.hash = '#duel'; annoncer('Sélection appliquée.'); }
+  else if (d.annuler) { if (!finAttente()) render(); annoncer('Changements annulés.'); }
+  else if (d.gsons !== undefined) { genreSons = d.gsons; filtrer(); }
+  else if (d.gtop !== undefined) { genreTop = d.gtop; render(); const again = view.querySelector(`[data-gtop="${genreTop}"]`); if (again) again.focus(); }
   else if (d.newrun) {
     if (!confirm('Effacer tous les choix de cette partie et recommencer à zéro ?')) return;
     const s = document.querySelector('input[name=seeding]:checked');
@@ -405,11 +467,12 @@ document.addEventListener('keydown', e => {
   const btn = view.querySelectorAll('.garde')[cote];
   if (btn) { e.preventDefault(); const [p, s] = btn.dataset.vote.split('|'); voter(p, s); }
 });
-addEventListener('hashchange', () => { draft = null; render(); });
+addEventListener('hashchange', () => render());
 
 // ---- démarrage ----
-setCfg(partie.cfg);
-IDS.forEach(p => { const r = M.decisions(partie.choix[p], ART); dec[p] = r.d; stamps[p] = r.t; });
-save(render(), false);
+lire(); remplir(render());
+// ouvrir une partie n'est pas la modifier : pas de nouvelle révision, sinon une vieille copie remplacerait celle du compte
+okLocal = A.store.ecrire(partie); majSync();
+return relire;
 }
 })();

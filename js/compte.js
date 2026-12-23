@@ -25,7 +25,7 @@ function rendre() {
   else if (vue === 'recup') h = `<h1>Nouveau <b>mot de passe</b></h1><div class="panel"><p style="margin:0">Ouverture du lien… Si rien ne se passe, le lien a peut-être expiré : <a class="linkish" href="compte.html" data-vue="oubli">redemande un e-mail</a>.</p></div>`;
   else if (c) h = `<h1>${c.pseudo ? 'Salut <b>' + esc(c.pseudo) + '</b>' : 'Mon <b>compte</b>'}</h1>
     <div class="panel"><p style="margin:0 0 12px">${c.pseudo ? 'Connecté' : 'Connecté avec <b>' + esc(c.email) + '</b>'}.</p>
-    <p class="note" style="margin:0 0 14px">Tes parties sont enregistrées dans ton compte : tu les retrouves sur tous tes appareils en te connectant.</p>
+    <p class="note" style="margin:0 0 14px">Tes parties sont enregistrées dans ton compte : tu les retrouves sur tous tes appareils en te connectant. Si tu te déconnectes, elles quittent ce navigateur mais restent dans ton compte.</p>
     <div class="row" style="margin:0"><a class="primary" href="mes-classements.html">Mes classements</a><button class="ghost" data-sortir="1">Se déconnecter</button></div></div>
     <form class="panel dl" data-f="pseudo" novalidate>${c.pseudo ? '' : '<p style="margin:0"><b>Choisis ton pseudo</b> : c’est lui qui s’affiche sur le site, à la place de ton e-mail.</p>'}
     ${champPseudo(c.pseudo, c.pseudo ? 'Ton pseudo' : 'Pseudo')}
@@ -40,10 +40,11 @@ function rendre() {
     <label class="fld">E-mail<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
     <p class="err" role="alert"></p><div class="row" style="margin:0"><button class="primary" type="submit">Envoyer le lien</button><button class="ghost" type="button" data-vue="connexion">Retour</button></div></form>`;
   else h = `<h1>${vue === 'inscription' ? 'Créer un <b>compte</b>' : 'Se <b>connecter</b>'}</h1>
-    <p class="note">${nb ? `Les ${nb} partie${nb > 1 ? 's' : ''} jouée${nb > 1 ? 's' : ''} sur ce navigateur ${nb > 1 ? 'seront ajoutées' : 'sera ajoutée'} à ton compte.` : 'Garde tes classements et retrouve-les sur tous tes appareils.'} Tu peux aussi jouer sans compte.</p>
+    <p class="note">Garde tes classements et retrouve-les sur tous tes appareils. Tu peux aussi jouer sans compte.</p>
     <div class="bascule" role="group" aria-label="Type de formulaire"><button type="button" data-vue="connexion" aria-pressed="${vue === 'connexion'}">J’ai un compte</button><button type="button" data-vue="inscription" aria-pressed="${vue === 'inscription'}">Créer un compte</button></div>
     <form class="panel dl" data-f="${vue}" novalidate>${champs(vue === 'inscription' ? 'new-password' : 'current-password', vue === 'inscription')}
     ${vue === 'inscription' ? '<p class="note" style="margin:-8px 0 0">8 caractères minimum.</p>' : ''}
+    ${nb ? `<label class="coche"><input type="checkbox" name="ajouter" checked>Ajouter à mon compte ${nb > 1 ? `les ${nb} parties jouées` : 'la partie jouée'} sur ce navigateur</label><p class="note" style="margin:-8px 0 0">Décoche si ${nb > 1 ? 'elles sont' : 'elle est'} à quelqu’un d’autre.</p>` : ''}
     <p class="err" role="alert"></p>
     <div class="row" style="margin:0"><button class="primary" type="submit">${vue === 'inscription' ? 'Créer mon compte' : 'Se connecter'}</button>${vue === 'connexion' ? '<button class="ghost" type="button" data-vue="oubli">Mot de passe oublié ?</button>' : ''}</div></form>`;
   box.innerHTML = h;
@@ -69,6 +70,7 @@ box.addEventListener('submit', async e => {
   if (ch.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erreur(f, 'Écris une adresse e-mail valide.', ch.email);
   if (ch.mdp && mdp.length < 8 && typ !== 'connexion') return erreur(f, 'Le mot de passe doit faire au moins 8 caractères.', ch.mdp);
   if (ch.mdp && !mdp) return erreur(f, 'Écris ton mot de passe.', ch.mdp);
+  if (ch.ajouter) A.local.set('apprap-rattacher', ch.ajouter.checked); // lu à la connexion (js/nuage.js)
   occupe = true;
   const btn = f.querySelector('[type=submit]'), txt = btn.textContent; btn.disabled = true; btn.textContent = 'Un instant…';
   let r;

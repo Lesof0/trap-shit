@@ -24,12 +24,6 @@ function sonsDuLien(ART, ids) {
 }
 
 // ---- calculs ----
-// place de chaque son d'un classement parmi les sons communs : { m, lib } (ex aequo : m est le milieu du groupe)
-function rangs(o, top, garde) {
-  const pl = A.places(o.length, top), g = new Map(); let n = 0;
-  o.forEach((id, i) => { if (!garde.has(id)) return; n++; const k = pl[i].de; if (!g.has(k)) g.set(k, { de: n, a: n, ids: [] }); const x = g.get(k); x.a = n; x.ids.push(id); });
-  const out = new Map(); g.forEach(x => x.ids.forEach(id => out.set(id, { m: (x.de + x.a) / 2, lib: A.libPlace(x) }))); return out;
-}
 // part des paires de sons rangées dans le même ordre par les deux (sur les sons classés par les deux, sans les ex aequo)
 function accord(o1, r1, r2) {
   const c = o1.filter(id => r2.has(id));
@@ -37,7 +31,7 @@ function accord(o1, r1, r2) {
   for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const x = r1.get(c[j]).m - r1.get(c[i]).m, y = r2.get(c[j]).m - r2.get(c[i]).m; if (!x || !y) continue; tot++; if (x * y > 0) ok++; }
   return { pc: tot ? Math.round(ok / tot * 100) : 0, communs: c };
 }
-const lignes = (r1, r2, communs) => communs.map(id => { const x = r1.get(id), y = r2.get(id); return { id, a: x.m, b: y.m, la: x.lib, lb: y.lib, e: Math.round(Math.abs(x.m - y.m)) }; });
+const lignes = (r1, r2, communs) => communs.map(id => { const x = r1.get(id), y = r2.get(id); return { id, a: x.m, b: y.m, la: A.libPlace(x), lb: A.libPlace(y), e: Math.round(Math.abs(x.m - y.m)) }; });
 // tes classements de cet artiste : [{ cle, nom, order, done, quand }]
 function mesClassements(ART) {
   const out = [];
@@ -72,7 +66,7 @@ function rendre(ART, L) {
   }
   const moi = mien.find(m => m.cle === choisi) || mien[0];
   choisi = moi.cle;
-  const les2 = new Set(ami.filter(id => moi.order.includes(id))), r1 = rangs(ami, L.t, les2), r2 = rangs(moi.order, moi.top, les2);
+  const les2 = new Set(ami.filter(id => moi.order.includes(id))), r1 = A.placesDe(ami, L.t, les2), r2 = A.placesDe(moi.order, moi.top, les2); // places parmi les sons communs
   const { pc, communs } = accord(ami, r1, r2), L2 = lignes(r1, r2, communs);
   const desaccords = L2.filter(r => r.e > 0).sort((x, y) => y.e - x.e).slice(0, 5);
   const fort = Math.max(5, Math.round(communs.length * .3));
@@ -110,7 +104,8 @@ async function demarrer() {
     if (b.dataset.moi) { choisi = b.dataset.moi; rendre(ART, { n: L.n, r, t: L.t }); const again = box.querySelector(`[data-moi="${CSS.escape(choisi)}"]`); if (again) again.focus(); }
     else if (b.dataset.jouer) {
       const nomJ = A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || 'Moi';
-      const p = A.nouvellePartie(ART.id, [nomJ]);
+      // les mêmes sons que lui, sinon il y aurait peu à comparer (au-delà de 100 : la sélection de départ, pour que la partie reste courte)
+      const p = A.nouvellePartie(ART.id, [nomJ], r.length > 100 ? null : { excluded: ART.sons.filter(s => !r.includes(s.id)).map(s => s.id), vu: ART.version });
       if (!A.store.save(p)) return alert('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
       location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
     }

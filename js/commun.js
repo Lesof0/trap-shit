@@ -9,6 +9,8 @@ const COULEURS = ['#0050ff', '#e4002b', '#00843d', '#b84d00', '#7a2ee0', '#c4006
 // couleurs de la première version du site : remplacées à la lecture par celles de la même place
 const ANCIENNES = ['#ff7a45', '#3cc8ff', '#ffd23f', '#b98cff', '#4ade80', '#ff6fb5'];
 const MAX_JOUEURS = 6, MAX_NOM = 20;
+// une partie peut ne porter que sur les solos ou que sur les feats (vide : les deux)
+const GENRES = { solo: 'Que les solos', feat: 'Que les feats' };
 
 const local = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -18,7 +20,7 @@ const local = {
 
 // ---- parties ----
 // Une partie : { id, artiste, joueurs:[{id:'j1', nom, couleur}], cfg, choix:{j1:{'a|b':[gagnant, horodatage]}}, creee, maj, resume }
-const ID_OK = /^[a-z0-9-]{1,40}$/, PAIRE_OK = /^([a-z0-9-]{1,40})\|([a-z0-9-]{1,40})$/, MAX_CHOIX = 5000;
+const ID_OK = /^[a-z0-9-]{1,40}$/, PAIRE_OK = /^([a-z0-9-]{1,40})\|([a-z0-9-]{1,40})$/, MAX_CHOIX = 12000;
 // choix d'un joueur : seulement des paires de sons valides → [gagnant, horodatage]
 function choixPropres(m) {
   const o = {};
@@ -59,7 +61,7 @@ function nettoyer(p) {
     cfg: cfgPropre(p.cfg), choix,
     creee: +p.creee || Date.now(), maj: +p.maj || +p.creee || Date.now(), rev: +p.rev || 0,
     compte: typeof p.compte === 'string' && /^[0-9a-f-]{36}$/i.test(p.compte) ? p.compte : null,
-    resume: { choix: +r.choix || 0, fini: !!r.fini } };
+    resume: { choix: +r.choix || 0, fini: !!r.fini, genre: r.genre === 'solo' || r.genre === 'feat' ? r.genre : '' } };
 }
 // Pseudo du compte : 2 à 20 caractères, lettres (accents compris), chiffres, espace, point, tiret, tiret bas.
 // Renvoie { pseudo } nettoyé, ou { erreur }.
@@ -76,15 +78,16 @@ const compte = () => { const c = local.get('apprap-compte', null); return c && t
 // Partie rapide (cfg.top) : les TOP premières places sont exactes, la suite est rangée en groupes ex aequo.
 // Les parties d'avant (sans cfg.top) restent complètes.
 const TOP = 20;
-function nouvellePartie(artiste, noms) {
+// « cfg » : la sélection de départ { excluded, vu } ; sans elle, celle de l'artiste (exclusParDefaut)
+function nouvellePartie(artiste, noms, cfg) {
   const t = Date.now(), c = compte();
   return { v: 1, id: t.toString(36) + '-' + Math.random().toString(36).slice(2, 8), artiste,
     joueurs: noms.slice(0, MAX_JOUEURS).map((n, i) => ({ id: 'j' + (i + 1), nom: String(n).trim().slice(0, MAX_NOM), couleur: COULEURS[i] })),
-    cfg: { top: TOP }, choix: {}, creee: t, maj: t, rev: t, compte: c ? c.id : null, resume: { choix: 0, fini: false } };
+    cfg: { top: TOP, ...cfg }, choix: {}, creee: t, maj: t, rev: t, compte: c ? c.id : null, resume: { choix: 0, fini: false } };
 }
 // Parties visibles ici : celles sans compte (jouées sans être connecté) et celles du compte connecté.
 const visible = p => !!p && (p.compte === null || (compte() || {}).id === p.compte);
-const CLE_LISTE = 'apprap-parties', cle = id => 'apprap-partie-' + id;
+const CLE_LISTE = 'apprap-parties', cle = id => 'apprap-partie-' + id, cleBrouillon = id => 'apprap-brouillon-' + id;
 const ids = () => { const v = local.get(CLE_LISTE, []); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; };
 const store = {
   tout() { return ids().map(id => nettoyer(local.get(cle(id), null))).filter(Boolean); },
@@ -105,7 +108,11 @@ const store = {
     if (ok && api.apresSauvegarde) api.apresSauvegarde(p);
     return ok;
   },
-  suppr(id) { local.del(cle(id)); local.set(CLE_LISTE, ids().filter(x => x !== id)); }
+  suppr(id) { local.del(cle(id)); local.del('apprap-ecran-' + id); store.oublierBrouillon(id); local.set(CLE_LISTE, ids().filter(x => x !== id)); },
+  // sélection de sons en préparation (onglet Sons) : gardée dans ce navigateur jusqu'à ce qu'on l'applique ou l'annule
+  brouillon(id) { const v = local.get(cleBrouillon(id), null), b = cfgPropre(v); return b && b.excluded ? { excluded: b.excluded, vu: b.vu, maj: +v.maj || 0 } : null; },
+  garderBrouillon(id, excluded, vu) { return local.set(cleBrouillon(id), { excluded, vu, maj: Date.now() }); },
+  oublierBrouillon(id) { local.del(cleBrouillon(id)); }
 };
 
 // ---- artistes ----
@@ -113,6 +120,7 @@ const store = {
 // Chaque fichier data/<artiste>.js appelle APPRAP.ajouterArtiste({...}).
 // « v » d'un son (1 par défaut) : à augmenter pour ce qu'on ajoute après coup. Les parties déjà commencées ne changent pas :
 // les ajouts y arrivent décochés (cfg.vu, js/moteur.js).
+// type « s » : l'artiste est seul à rapper ou chanter (un producteur crédité ne compte pas) ; tous les autres types sont des feats.
 // « mot » : ce qu'on classe, au singulier (« son » par défaut, « projet » pour des albums ; un nom masculin, pluriel en -s).
 const DONNEES = {}, attente = {};
 function ajouterArtiste(def) {
@@ -131,7 +139,28 @@ function ajouterArtiste(def) {
     parId[o.id] = o; sons.push(o);
   });
   DONNEES[def.id] = { ...def, sons, parId, types: def.types || {}, mot: def.mot || 'son', version: sons.reduce((m, s) => Math.max(m, s.v), 1),
-    popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]) };
+    popularite: def.popularite || [], exclusParDefaut: (def.exclusParDefaut || []).filter(id => parId[id]),
+    // a-t-on des solos et des feats à séparer ?
+    genres: (def.mot || 'son') === 'son' && sons.some(s => genre(s) === 'solo') && sons.some(s => genre(s) === 'feat') };
+}
+const genre = s => s.k === 's' ? 'solo' : 'feat';
+// des sons, du plus écouté au moins écouté (sans rang : après, du plus récent au plus ancien)
+function parPopularite(ART, l) {
+  const rang = Object.create(null); ART.popularite.forEach((id, i) => { rang[id] = i; });
+  const pi = id => id in rang ? rang[id] : 999;
+  return l.slice().sort((a, b) => pi(a) - pi(b) || ART.parId[b].d.localeCompare(ART.parId[a].d));
+}
+// les sons décochés d'une partie ou d'un brouillon ; ceux ajoutés au site depuis arrivent décochés, pour ne rien changer à une partie en cours
+function exclus(ART, c) {
+  const vu = c.vu || 1, ex = new Set(c.excluded.filter(x => ART.parId[x]));
+  ART.sons.forEach(s => { if (s.v > vu) ex.add(s.id); });
+  return [...ex];
+}
+// sélection de départ d'un genre : les plus écoutés seulement, pour que la partie reste courte
+const MAX_GENRE = 50;
+function exclusGenre(ART, g) {
+  const l = parPopularite(ART, ART.sons.filter(s => genre(s) === g).map(s => s.id)), garde = new Set(l.length > MAX_GENRE + 10 ? l.slice(0, MAX_GENRE) : l);
+  return ART.sons.filter(s => !garde.has(s.id)).map(s => s.id);
 }
 function chargerArtiste(id) {
   const info = api.ARTISTES.find(a => a.id === id && a.fichier);
@@ -163,13 +192,24 @@ function places(n, top) {
   }
   return out;
 }
+// les places quand on ne garde que certains sons (« garde » : solos, feats, sons communs) : renumérotées, les ex aequo restent ensemble. Map son → { de, a, m }
+function placesDe(ordre, top, garde) {
+  const pl = places(ordre.length, top), out = new Map(); let n = 0, g = null, groupe = 0;
+  ordre.forEach((id, i) => {
+    if (garde && !garde.has(id)) return;
+    n++;
+    if (groupe !== pl[i].de) { groupe = pl[i].de; g = { de: n }; }
+    g.a = n; g.m = (g.de + n) / 2; out.set(id, g);
+  });
+  return out;
+}
 const estCourt = (n, top) => top > 0 && n >= top + 5;
 const libPlace = p => p.de === p.a ? String(p.de) : p.de + '-' + p.a;
-// un classement affiché en liste, avec un intertitre par groupe ex aequo
-const listeTop = (parId, ordre, top) => { const pl = places(ordre.length, top); return `<ol class="tl">${ordre.map((id, i) => {
-  const p = pl[i], eg = p.de !== p.a;
+// un classement affiché en liste, avec un intertitre par groupe ex aequo (« garde » : seulement ces sons)
+const listeTop = (parId, ordre, top, garde) => `<ol class="tl">${[...placesDe(ordre, top, garde)].map(([id, p], i) => {
+  const eg = p.de !== p.a;
   return (eg && p.de === i + 1 ? `<li class="palier">Places ${p.de} à ${p.a}, ex aequo</li>` : '') + `<li${eg ? ' class="eg"' : ''}><span>${esc(parId[id].t)}<span class="sub">${esc(parId[id].c)}</span></span></li>`;
-}).join('')}</ol>`; };
+}).join('')}</ol>`;
 // Nombre de duels attendu pour n sons (mesuré par simulation). Complet : tri fusion (~ n·log2(n) − 1,25n) + vérification (~ 1 par son).
 // Rapide : ~ 2,5 par son, plus de quoi départager le top.
 function estimation(n, verif = true, top = 0) {
@@ -178,7 +218,7 @@ function estimation(n, verif = true, top = 0) {
   return Math.max(1, Math.round(estCourt(n, top) ? Math.min(complet, 2.55 * n + 1.35 * top + (verif ? top * .9 : 0)) : complet));
 }
 
-const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, estimation, places, estCourt, libPlace, listeTop, TOP, lienComparer, ARTISTES: [],
+const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, GENRES, genre, parPopularite, exclus, exclusGenre, estimation, places, placesDe, estCourt, libPlace, listeTop, TOP, lienComparer, ARTISTES: [],
   ajoutsDecoches: true, apresSauvegarde: null };
 return api;
 })();

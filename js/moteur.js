@@ -14,12 +14,7 @@ function cfgPropre(c, ART, ids) {
   if (Number.isFinite(c.rseed)) o.rseed = c.rseed;
   if (c.verif === false) o.verif = false;
   if (c.top > 0) o.top = c.top;
-  if (Array.isArray(c.excluded)) {
-    // les sons ajoutés au site depuis le début de cette partie arrivent décochés : la partie en cours ne change pas
-    const vu = c.vu || 1, ex = new Set(c.excluded.filter(x => ART.parId[x]));
-    ART.sons.forEach(s => { if (s.v > vu) ex.add(s.id); });
-    o.excluded = [...ex];
-  }
+  if (Array.isArray(c.excluded)) o.excluded = A.exclus(ART, c);
   if (Array.isArray(c.present)) { const p = c.present.filter(x => ids.includes(x)); if (p.length) o.present = p; }
   if (ART.sons.length - o.excluded.length < 2) o.excluded = ART.exclusParDefaut.slice();
   return o;
@@ -28,10 +23,9 @@ function cfgPropre(c, ART, ids) {
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // ordre de départ : le plus streamé contre le moins streamé (ou tirage au sort)
 function ordreDepart(ART, cfg) {
-  const ex = new Set(cfg.excluded), pool = ART.sons.filter(s => !ex.has(s.id)).map(s => s.id);
+  const ex = new Set(cfg.excluded); let pool = ART.sons.filter(s => !ex.has(s.id)).map(s => s.id);
   if (cfg.seeding === 'random') { const r = rng(cfg.rseed); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } }
-  else { const rang = Object.create(null); ART.popularite.forEach((id, i) => { rang[id] = i; }); const pi = id => id in rang ? rang[id] : 999;
-    pool.sort((a, b) => pi(a) - pi(b) || ART.parId[b].d.localeCompare(ART.parId[a].d)); }
+  else pool = A.parPopularite(ART, pool);
   const o = []; for (let i = 0, j = pool.length - 1; i <= j; i++, j--) { o.push(pool[i]); if (i !== j) o.push(pool[j]); }
   return o;
 }

@@ -421,5 +421,5 @@ exclusParDefaut: [
   "freestylepirate", "lmccm",
 ],
 
-noteExclus: 'Pas dans la liste : les remixes, les lives, les freestyles radio et les inédits jamais sortis officiellement.'
+noteExclus: 'Les sons de Lunatic, avec Ali, comptent comme des feats. Pas dans la liste : les remixes, les lives, les freestyles radio et les inédits jamais sortis officiellement.'
 });

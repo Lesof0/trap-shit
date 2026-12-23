@@ -96,35 +96,52 @@ async function envoyer() {
   const ids = liste(A_ENVOYER), parties = ids.map(id => A.store.brut(id)).filter(p => p && p.compte === c.id);
   if (!parties.length) { local.set(A_ENVOYER, []); return etat('ok'); }
   etat('envoi');
-  const { error } = await cl.from('parties').upsert(parties.map(versLigne));
-  // compte plein : 50 parties au plus (règle de la base, supabase/schema.sql)
-  if (error) { console.error(error); return etat(/quota/.test(error.message || '') ? 'quota' : 'erreur'); }
-  // on ne retire que ce qui n'a pas changé pendant l'envoi
-  const envoye = Object.fromEntries(parties.map(p => [p.id, p.rev]));
+  const pousser = async l => (await cl.from('parties').upsert(l.map(versLigne))).error;
+  let passees = parties, error = await pousser(parties);
+  // une partie refusée par une règle de la base (erreurs 23…) ne doit pas bloquer les autres : on les envoie une par une
+  if (error && /^23/.test(error.code || '') && parties.length > 1) {
+    error = null; passees = [];
+    for (const p of parties) { const e = await pousser([p]); if (e) error = e; else passees.push(p); }
+  } else if (error) passees = [];
+  // on ne retire que ce qui est bien parti et n'a pas changé pendant l'envoi
+  const envoye = Object.fromEntries(passees.map(p => [p.id, p.rev]));
   const reste = liste(A_ENVOYER).filter(id => { const p = A.store.brut(id); return p && p.compte === c.id && envoye[id] !== p.rev; });
   local.set(A_ENVOYER, reste);
-  if (reste.length) { minuterie = setTimeout(envoyer, 1200); etat('attente'); } else etat('ok');
+  // compte plein : 50 parties au plus (règle de la base, supabase/schema.sql)
+  if (error) { console.error(error); etat(/quota/.test(error.message || '') ? 'quota' : 'erreur'); }
+  else if (reste.length) { minuterie = setTimeout(envoyer, 1200); etat('attente'); } else etat('ok');
 }
 // essayer d'envoyer avant que l'onglet passe en arrière-plan ou se ferme
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && liste(A_ENVOYER).length) envoyer(); });
-addEventListener('online', () => { if (A.compte()) envoyer(); });
+// connexion revenue : d'abord recevoir, pour ne pas écraser ce qui a été joué ailleurs entre-temps (tirer finit par un envoi)
+addEventListener('online', () => { if (A.compte()) tirer().then(ok => { if (ok) emettre('apprap-parties'); }); });
 
 // ---- réception : la copie la plus récente gagne ----
 function fusionner(r) {
-  const p = depuisLigne(r); if (!p) return false;
+  const p = depuisLigne(r); if (!p || liste(A_SUPPR).includes(p.id)) return false; // supprimée ici, pas encore effacée du compte
   const loc = A.store.brut(p.id);
   if (loc && (loc.rev || 0) >= p.rev) return false;
   A.store.ecrire(p);
   local.set(A_ENVOYER, liste(A_ENVOYER).filter(id => id !== p.id));
   return true;
 }
+const revIci = id => { const p = A.store.brut(id); return p ? p.rev : -1; };
+const echec = error => { console.error(error); etat('erreur'); return false; };
 async function tirer() {
   const c = A.compte(), cl = await client();
   if (!cl || !c) return false;
-  const { data, error } = await cl.from('parties').select('*').order('maj', { ascending: false });
-  if (error) { console.error(error); etat('erreur'); return false; }
-  const distants = new Set(data.map(r => r.id)), attente = new Set(liste(A_ENVOYER));
-  data.forEach(fusionner);
+  // d'abord la liste, puis seulement les parties plus récentes que celles d'ici
+  const avant = liste(A_ENVOYER), { data, error } = await cl.from('parties').select('id,rev');
+  if (error) return echec(error);
+  const neuves = data.filter(r => +r.rev > revIci(r.id)).map(r => r.id);
+  if (neuves.length) {
+    const r = await cl.from('parties').select('*').in('id', neuves);
+    if (r.error) return echec(r.error);
+    r.data.forEach(fusionner);
+  }
+  // plus récentes ici mais pas notées « à envoyer » (jouées alors que la session avait expiré)
+  data.forEach(r => { const p = A.store.brut(r.id); if (p && p.compte === c.id && p.rev > +r.rev) marquer(p.id); });
+  const distants = new Set(data.map(r => r.id)), attente = new Set([...avant, ...liste(A_ENVOYER)]);
   // supprimées depuis un autre appareil
   A.store.tout().forEach(p => { if (p.compte === c.id && !distants.has(p.id) && !attente.has(p.id)) A.store.suppr(p.id); });
   await envoyer();
@@ -133,14 +150,14 @@ async function tirer() {
 async function tirerUne(id) {
   const c = A.compte(), cl = await client();
   if (!cl || !c) return false;
-  const { data, error } = await cl.from('parties').select('*').eq('id', id).maybeSingle();
-  if (error) { console.error(error); etat('erreur'); return false; }
+  const { data, error } = await cl.from('parties').select('*').eq('id', id).gt('rev', revIci(id)).maybeSingle();
+  if (error) return echec(error);
   return data ? fusionner(data) : false;
 }
-// à la connexion : les parties jouées ici sans compte rejoignent le compte
+// à la connexion : les parties jouées ici sans compte rejoignent le compte (sauf si la case a été décochée, js/compte.js)
 async function rattacher() {
   const c = A.compte(); if (!c) return;
-  A.store.tout().forEach(p => { if (p.compte === null) { p.compte = c.id; A.store.save(p); } });
+  if (local.get('apprap-rattacher', true)) A.store.tout().forEach(p => { if (p.compte === null) { p.compte = c.id; A.store.save(p); } });
   await tirer();
   emettre('apprap-parties');
 }
@@ -154,6 +171,7 @@ const MSG = {
   weak_password: 'Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.',
   over_email_send_rate_limit: 'Trop d’e-mails envoyés pour le moment. Réessaie dans une heure.',
   over_request_rate_limit: 'Trop d’essais. Attends quelques minutes.',
+  email_address_not_authorized: 'Le site ne peut pas encore envoyer d’e-mail à cette adresse. Demande de l’aide à la personne qui s’occupe du site.',
   email_address_invalid: 'Cette adresse e-mail n’est pas valide.',
   same_password: 'Choisis un mot de passe différent de l’ancien.',
   signup_disabled: 'Les inscriptions sont fermées pour le moment.'
@@ -171,7 +189,8 @@ A.nuage = {
   get actif() { return actif; },
   get etat() { return etatSync; },
   client, tirer, tirerUne, envoyer,
-  enAttente: () => liste(A_ENVOYER).length,
+  // combien de parties attendent d'être envoyées au compte ; avec un id : celle-là ?
+  enAttente: id => id ? liste(A_ENVOYER).includes(id) : liste(A_ENVOYER).length,
   async inscrire(email, mdp, pseudo) {
     const r = await appel(cl => cl.auth.signUp({ email, password: mdp, options: { emailRedirectTo: urlCompte(), data: { pseudo } } }));
     if (r.erreur) return r;
@@ -199,9 +218,9 @@ A.nuage = {
     await envoyer();
     if (cl) { try { const { error } = await cl.auth.signOut({ scope: 'local' }); if (error) console.error(error); } catch (e) { console.error(e); } }
     // même hors ligne : on efface la session enregistrée, pour que la personne suivante ne soit pas connectée
-    try { Object.keys(localStorage).filter(k => k.startsWith('sb-') || k === 'apprap-prenom').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { Object.keys(localStorage).filter(k => k.startsWith('sb-') || k === 'apprap-prenom' || k === 'apprap-rattacher').forEach(k => localStorage.removeItem(k)); } catch (e) {}
     // les parties du compte sont en ligne : on les retire de ce navigateur
-    if (c) A.store.tout().forEach(p => { if (p.compte === c.id) { A.store.suppr(p.id); local.del('apprap-ecran-' + p.id); } });
+    if (c) A.store.tout().forEach(p => { if (p.compte === c.id) A.store.suppr(p.id); });
     local.set(A_ENVOYER, []); local.set(A_SUPPR, []);
     setCompte(null); etat('local');
   },

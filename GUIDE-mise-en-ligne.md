@@ -134,7 +134,7 @@ Le code des comptes est déjà dans le site. Il reste en veille tant que `js/con
 
 1. Va sur **supabase.com** → **Start your project** → **Continue with GitHub** (le plus simple : même compte).
 2. **New project** :
-   - **Name** : `app-rap`
+   - **Name** : `app-rap` (seulement visible par toi)
    - **Database Password** : clique **Generate a password** et garde-le dans ton gestionnaire de mots de passe. **Ne me le donne pas**, je n'en ai pas besoin.
    - **Region** : *West EU (Paris)* ou la plus proche.
    - Plan **Free** → **Create new project** (2 minutes d'attente).
@@ -163,3 +163,4 @@ Le code des comptes est déjà dans le site. Il reste en veille tant que `js/con
 - À la connexion, les parties jouées sur ce navigateur sont ajoutées au compte. Chaque choix est envoyé au compte une seconde après, et récupéré sur les autres appareils.
 - Si internet coupe, rien n'est perdu : c'est envoyé dès que ça revient.
 - À la déconnexion, les parties du compte sont retirées de ce navigateur (elles restent dans le compte).
+- Un robot GitHub réveille la base chaque jour, sinon Supabase la met en pause au bout d'une semaine sans visite. **Après 60 jours sans aucune modification du site, GitHub arrête ce robot** et envoie un e-mail : sur la page du dépôt, onglet **Actions** → **Réveil de la base** → **Enable workflow**.

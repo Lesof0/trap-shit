@@ -16,24 +16,48 @@ function vArtistes() {
 function ouvrir(id) {
   const a = A.ARTISTES.find(x => x.id === id);
   if (!a) return;
-  st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], info: 'Chargement…' };
+  const e = st = { artiste: id, nom: a.nom, mode: null, solo: A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || '', noms: ['', ''], info: 'Chargement…', sels: [], sel: 0 };
   vDlg();
   dlg.showModal();
-  A.chargerArtiste(id).then(ART => {
-    const n = ART.sons.length - ART.exclusParDefaut.length, mots = ART.mot + 's';
-    st.info = `${n} ${mots} sélectionnés sur ${ART.sons.length}, environ ${A.estimation(n, true, A.TOP)} duels par personne.${A.estCourt(n, A.TOP) ? ` Ton top ${A.TOP} est exact, la suite est rangée en groupes ex aequo.` : ''} La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
-  }, () => { st.info = 'Impossible de charger ce tournoi.'; })
-    .then(() => { const el = dlg.querySelector('.dinfo'); if (el) el.textContent = st.info; });
+  A.chargerArtiste(id).then(ART => { e.ART = ART; e.sels = selections(ART); }, () => { e.info = 'Impossible de charger ce tournoi.'; })
+    .then(() => { if (st === e) vSels(); });
+}
+// par quels sons commencer : la dernière sélection faite sur cet artiste, les plus écoutés, que les solos, que les feats
+function selections(ART) {
+  const l = [{ lib: ART.genres ? 'Solos et feats' : 'Sélection de départ', ex: ART.exclusParDefaut }];
+  if (ART.genres) for (const g of ['solo', 'feat']) l.push({ lib: A.GENRES[g], genre: g, ex: A.exclusGenre(ART, g) });
+  const jouables = l.filter(s => ART.sons.length - s.ex.length > 1), d = derniere(ART, jouables);
+  return d ? [d, ...jouables] : jouables;
+}
+// la dernière sélection faite à la main sur cet artiste, appliquée à une partie ou encore en préparation
+function derniere(ART, connues) {
+  // déjà proposée ? (les sons ajoutés au site après coup, restés décochés dans les anciennes parties, ne comptent pas)
+  const deja = ex => connues.some(k => { const b = new Set(k.ex); return ART.sons.every(s => ex.has(s.id) === b.has(s.id) || (s.v > 1 && ex.has(s.id))); });
+  const l = A.store.liste().filter(p => p.artiste === ART.id).map(p => { const b = A.store.brouillon(p.id); return { c: b || p.cfg, quand: Math.max(p.maj, b ? b.maj : 0) }; })
+    .filter(x => x.c && x.c.excluded).sort((x, y) => y.quand - x.quand);
+  for (const { c } of l) { const ex = A.exclus(ART, c); if (ART.sons.length - ex.length > 1 && !deja(new Set(ex))) return { lib: 'Ma dernière sélection', ex }; }
+  return null;
+}
+function info() {
+  const s = st.sels[st.sel];
+  if (!s) return st.info;
+  const ART = st.ART, n = ART.sons.length - s.ex.length, tot = s.genre ? ART.sons.filter(x => A.genre(x) === s.genre).length : ART.sons.length, mots = ART.mot + 's', quoi = s.genre ? s.genre + 's' : mots;
+  return `${n === tot ? 'Les ' + n + ' ' + quoi : `${n} ${quoi} sélectionnés sur ${tot}`}, environ ${A.estimation(n, true, A.TOP)} duels par personne.${A.estCourt(n, A.TOP) ? ` Ton top ${A.TOP} est exact, la suite est rangée en groupes ex aequo.` : ''} La sélection se change dans l’onglet ${mots[0].toUpperCase() + mots.slice(1)}.`;
+}
+function vSels() {
+  const el = dlg.querySelector('#quels');
+  if (el) el.innerHTML = (st.sels.length > 1 ? `<fieldset class="where"><legend>Quels ${st.ART.mot}s ?</legend><div class="row">${st.sels.map((s, i) => `<label class="opt"><input type="radio" name="sel" value="${i}"${i === st.sel ? ' checked' : ''}>${esc(s.lib)}</label>`).join('')}</div></fieldset>` : '')
+    + `<p class="note dinfo" role="status">${esc(info())}</p>`;
 }
 function vDlg() {
   const m = st.mode;
   dlg.innerHTML = `<form class="dl" novalidate>
   <h2 id="lancer-titre">Tournoi ${esc(st.nom)}</h2>
-  <p class="note dinfo">${esc(st.info)}</p>
   <fieldset class="modes"><legend>Comment jouer ?</legend>
     <label class="mode"><input type="radio" name="mode" value="solo"${m === 'solo' ? ' checked' : ''}><b>Solo</b><span>Ton classement à toi, rien qu’à toi.</span></label>
     <label class="mode"><input type="radio" name="mode" value="plusieurs"${m === 'plusieurs' ? ' checked' : ''}><b>À plusieurs</b><span>De 2 à 6 : chacun son classement, plus un classement moyen.</span></label>
   </fieldset>
+  <div id="quels"></div>
   ${m === 'solo' ? `<label class="fld">Ton prénom <span class="sub">facultatif</span><input name="solo" maxlength="${A.MAX_NOM}" value="${esc(st.solo)}" autocomplete="given-name"></label>` : ''}
   ${m === 'plusieurs' ? `<fieldset class="where"><legend>Où jouez-vous ?</legend>
       <label class="opt"><input type="radio" name="ou" checked> Sur un seul écran <span class="sub">une personne touche pour tout le monde, ou en partage d’écran</span></label>
@@ -45,6 +69,7 @@ function vDlg() {
   <p class="err" id="err" role="alert"></p>
   <div class="dact"><button type="button" class="ghost" data-close="1">Annuler</button><button type="submit" class="primary"${m ? '' : ' disabled'}>Lancer la partie</button></div>
   </form>`;
+  vSels();
 }
 // message d'erreur ; « champs » : les cases fautives (marquées et la première reçoit le focus)
 function erreur(t, champs) {
@@ -68,7 +93,7 @@ function lancer() {
     const doubles = bas.map((n, i) => bas.indexOf(n) !== i ? champ(i) : null).filter(Boolean);
     if (doubles.length) return erreur('Deux joueurs ont le même prénom : ajoute une initiale pour les distinguer.', doubles);
   } else return;
-  const p = A.nouvellePartie(st.artiste, noms);
+  const s = st.sels[st.sel], p = A.nouvellePartie(st.artiste, noms, s && { excluded: s.ex, vu: st.ART.version });
   if (!A.store.save(p)) return erreur('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
   location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
 }
@@ -90,6 +115,7 @@ dlg.addEventListener('input', e => {
 });
 dlg.addEventListener('change', e => {
   const i = e.target;
+  if (i.name === 'sel') { st.sel = +i.value; dlg.querySelector('.dinfo').textContent = info(); }
   if (i.name !== 'mode') return;
   st.mode = i.value; vDlg();
   dlg.querySelector(`input[name=mode][value="${st.mode}"]`).focus();
