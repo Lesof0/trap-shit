@@ -120,6 +120,7 @@ function silence() { clearInterval(suivi); suivi = 0; son.pause(); }
 // joue l'extrait de 0 à « duree » secondes ; avance(s) suit la lecture, stop() à la fin
 function joue(url, duree, avance, stop, suite) {
   silence();
+  if (suite && son.src === url && (son.ended || son.currentTime >= duree)) { if (avance) avance(duree); if (stop) stop(); return Promise.resolve(); } // déjà fini : play() le ferait repartir du début
   if (son.src !== url) son.src = url; else if (!suite) son.currentTime = 0;
   suivi = setInterval(() => {
     if (avance) avance(Math.min(son.currentTime, duree));

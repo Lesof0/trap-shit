@@ -287,7 +287,7 @@ L.ajouter({ id: 'imposteur', nom: 'L’imposteur', regle: 'Tout le monde a le m�
   } });
 
 // ---------------- blind test en équipe ----------------
-const ECOUTE = 31000;
+const ECOUTE = 31000, SURSIS = 5000, REPONDU = 8000; // le son ; au moins ça pour buzzer après une erreur ; la réponse à l'écran avant le son suivant
 let debloque = false, joueCle = '', refuseSon = false; // refuseSon : le téléphone a bloqué le son, il faut toucher l'écran
 addEventListener('hashchange', () => { joueCle = ''; });
 L.ajouter({ id: 'buzzer', volume: true, nom: 'Blind test en équipe', regle: `Le son part chez tout le monde. Le premier qui buzze a ${J.REPONSE} secondes pour répondre. Un point pour le titre, un point pour l’artiste. Si c’est faux ou s’il en manque un, le son repart.`, min: 2, max: 8, besoin: ['sons'], equipes: true, defaut: { eq: '2' },
@@ -304,11 +304,11 @@ L.ajouter({ id: 'buzzer', volume: true, nom: 'Blind test en équipe', regle: `Le
   },
   attend: e => e.fini ? [] : e.phase === 'pret' || e.phase === 'fiche' ? suite(e.nb).filter(i => !e.prets.includes(i)) : [],
   // e.gains : [équipe, points] pour ce son ; e.titre, e.artiste : une fois trouvés ; e.demi : celui qui répond a déjà donné une moitié ; e.rep : [joueur, sa mauvaise réponse]
-  ecoute(e) { // le son part ou repart ; s'il est presque fini, on le remet au début
-    if (e.reste < 8000) e.reste = ECOUTE;
-    Object.assign(e, { phase: 'joue', qui: -1, demi: false, buzz: [], debut: e.reste === ECOUTE }); e.coupe++; e.chrono = ['joue' + e.coupe, e.reste];
+  ecoute(e) { // le son part, ou reprend là où il s'est arrêté : jamais depuis le début
+    const debut = e.reste === ECOUTE; e.reste = Math.max(e.reste, SURSIS);
+    Object.assign(e, { phase: 'joue', qui: -1, demi: false, buzz: [], debut }); e.coupe++; e.chrono = ['joue' + e.coupe, e.reste];
   },
-  fiche(e) { e.phase = 'fiche'; e.prets = []; e.lignes.push([e.l[e.i][0], e.gains]); e.chrono = ['fiche' + e.i, 20000]; },
+  fiche(e) { e.phase = 'fiche'; e.prets = []; e.lignes.push([e.l[e.i][0], e.gains]); e.chrono = ['fiche' + e.i, REPONDU]; },
   apres(e) {
     if (e.i + 1 >= e.l.length) { const max = Math.max(...e.pts); e.gagnants = suite(e.pts.length).filter(k => e.pts[k] === max); e.fini = true; e.chrono = null; return; }
     Object.assign(e, { i: e.i + 1, phase: 'pret', prets: [], bloques: [], seche: [], buzz: [], qui: -1, reste: ECOUTE, rep: null, titre: '', artiste: '', gains: [] }); e.chrono = ['pret' + e.i, 5000];
