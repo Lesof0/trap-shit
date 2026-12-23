@@ -60,14 +60,15 @@ const apresConnexion = () => new Promise(ok => { const t = setTimeout(ok, 6000);
 
 box.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target, typ = f.dataset.f, email = (f.email && f.email.value.trim()) || '', mdp = (f.mdp && f.mdp.value) || '';
+  // les cases du formulaire par « elements » : f.pseudo, lui, est une fonction du navigateur dans les Chrome récents
+  const f = e.target, ch = f.elements, typ = f.dataset.f, email = (ch.email && ch.email.value.trim()) || '', mdp = (ch.mdp && ch.mdp.value) || '';
   if (occupe) return;
   let pseudo = '';
-  if (f.pseudo) { const v = A.verifierPseudo(f.pseudo.value); if (v.erreur) return erreur(f, v.erreur, f.pseudo); pseudo = v.pseudo; }
-  if (typ === 'pseudo' && pseudo === (A.compte() || {}).pseudo) return erreur(f, 'C’est déjà ton pseudo.', f.pseudo);
-  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erreur(f, 'Écris une adresse e-mail valide.', f.email);
-  if (f.mdp && mdp.length < 8 && typ !== 'connexion') return erreur(f, 'Le mot de passe doit faire au moins 8 caractères.', f.mdp);
-  if (f.mdp && !mdp) return erreur(f, 'Écris ton mot de passe.', f.mdp);
+  if (ch.pseudo) { const v = A.verifierPseudo(ch.pseudo.value); if (v.erreur) return erreur(f, v.erreur, ch.pseudo); pseudo = v.pseudo; }
+  if (typ === 'pseudo' && pseudo === (A.compte() || {}).pseudo) return erreur(f, 'C’est déjà ton pseudo.', ch.pseudo);
+  if (ch.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erreur(f, 'Écris une adresse e-mail valide.', ch.email);
+  if (ch.mdp && mdp.length < 8 && typ !== 'connexion') return erreur(f, 'Le mot de passe doit faire au moins 8 caractères.', ch.mdp);
+  if (ch.mdp && !mdp) return erreur(f, 'Écris ton mot de passe.', ch.mdp);
   occupe = true;
   const btn = f.querySelector('[type=submit]'), txt = btn.textContent; btn.disabled = true; btn.textContent = 'Un instant…';
   let r;
