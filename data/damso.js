@@ -151,7 +151,7 @@ sons: [
 ["tueurs","Tueurs","Damso","s","BO de Tueurs","2017-12-01","tueurs/1443129160?i=1443129617","VfN2_OucUCI"],
 ["tricheur","Tricheur","Nekfeu ft. Damso","f","Les étoiles vagabondes : expansion (Nekfeu)","2019-06-07","tricheur-feat-damso/1468503258?i=1468503930","dbc8oRggh3Q"],
 ["personne","Personne","Vegedream ft. Damso","f","Ategban (Vegedream)","2019-07-12","personne-feat-damso/1469886911?i=1469887541","no2b0eTprYI"],
-["soliterrien","SOLITERRIEN","Ikaz Boi ft. Damso","f","BRUTAL, Vol.2 (Ikaz Boi)","2019-09-27","soliterrien-feat-damso/1480584068?i=1480584267","E2bksQgiZmQ"],
+["soliterrien","SOLITERRIEN","Ikaz Boi ft. Damso","s","BRUTAL, Vol.2 (Ikaz Boi)","2019-09-27","soliterrien-feat-damso/1480584068?i=1480584267","E2bksQgiZmQ"],
 ["robe","Robe","Dadju ft. Damso","f","Antidote (Dadju)","2019-11-18","robe-feat-damso/1487676395?i=1487676701","m1t_J1G5yy0"],
 ["godbless","God Bless","Hamza ft. Damso","f","Santa Sauce 2 (Hamza)","2019-12-19","god-bless-feat-damso/1491039314?i=1491039321","9eJsDDvpwmE"],
 ["promo","Promo","Ninho ft. Damso","f","M.I.L.S 3 (Ninho)","2020-03-12","promo-feat-damso/1501363871?i=1501363876","8nGQAwsItlE"],

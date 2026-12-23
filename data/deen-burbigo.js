@@ -13,12 +13,12 @@ sons: [
 ["soldatsur","Soldat sûr","Deen Burbigo","s","Inception","2012-05-28","soldat-s%C3%BBr/529537170?i=529537177","0BOKWNR6ctk"],
 ["ongere","On gère","Deen Burbigo","s","Inception","2012-05-28","on-g%C3%A8re/529537170?i=529537178","_XwPOeQlBvc"],
 ["arithmetique","Arithmétique","Deen Burbigo ft. Mr Probz","g","Inception","2012-05-28","arithm%C3%A9tique-feat-mr-probz/529537170?i=529537179","HxVzD0zCrAA"],
-["unjenesaisquoi","Un « Je ne sais quoi »","Deen Burbigo ft. DJ R.ASH","g","Inception","2012-05-28","un-je-ne-sais-quoi-feat-dj-r-ash/529537170?i=529537180","cRHlGu7FuB8"],
+["unjenesaisquoi","Un « Je ne sais quoi »","Deen Burbigo ft. DJ R.ASH","s","Inception","2012-05-28","un-je-ne-sais-quoi-feat-dj-r-ash/529537170?i=529537180","cRHlGu7FuB8"],
 ["maiv","Ma iv","Deen Burbigo ft. Alpha Wann, Nekfeu & Jazzy Bazz","g","Inception","2012-05-28","ma-iv-feat-alpha-wann-nekfeu-jazzy-bazz/529537170?i=529537181","g1AZ8rcmM_M"],
 ["roule","Roule","Deen Burbigo","s","Inception","2012-05-28","roule/529537170?i=529537182","i6DtJ-e40xM"],
 ["deboutalaube","Debout à l'aube","Deen Burbigo","s","Inception","2012-05-28","debout-%C3%A0-laube/529537170?i=529537183","kxV56FdGFV8"],
 ["couteausuisse","Couteau suisse","Deen Burbigo","s","Inception","2012-05-28","couteau-suisse/529537170?i=529537184","7I3wzvesuMw"],
-["agedor","Âge d'or","Deen Burbigo","s","Fin D'après-Minuit","2014-02-03","%C3%A2ge-dor/1742422702?i=1742422703","ky5aG1UuF5k"],
+["agedor","Âge d'or","Deen Burbigo ft. Nemir","g","Fin D'après-Minuit","2014-02-03","%C3%A2ge-dor/1742422702?i=1742422703","ky5aG1UuF5k"],
 ["jresiste","J'résiste","Deen Burbigo ft. Nemir","g","Fin D'après-Minuit","2014-02-03","jr%C3%A9siste-feat-nemir/1742422702?i=1742422704","VT_ymwIb4Wc"],
 ["metropolis","Metropolis","Deen Burbigo ft. Eff Gee","g","Fin D'après-Minuit","2014-02-03","metropolis-feat-eff-gee/1742422702?i=1742422708","cGEqlTg1Tug"],
 ["chillin","Chillin'","Deen Burbigo ft. Skreally Boy","g","Fin D'après-Minuit","2014-02-03","chillin-feat-skreally-boy/1742422702?i=1742422709","0ljhui2L5E8"],
@@ -98,7 +98,7 @@ sons: [
 ["nouvelautomne","Nouvel automne","Vicelow ft. Deen Burbigo, Nemir & Rachel Claudio","f","BT2 (Vicelow)","2012","","RNm8wNLvjuc"],
 ["riendexceptionne","Rien D'Exceptionnel","S-Crew ft. Deen Burbigo & Choeur Nemir","f","Seine Zoo (S-Crew)","2013-01-01","rien-dexceptionnel-feat-deen-burbigo-choeur-nemir/1443280241?i=1443280261","Vy3U3jEgWvk"],
 ["faire","Faire","Swift Guad ft. Deen Burbigo","f","Vice & vertu (Swift Guad)","2013-10-14","faire-feat-deen-burbigo/692760572?i=692760687","FjH-tzboxM4"],
-["15flows","15 flows","Éveil Sango ft. Disiz, Orelsan, Gringe, Jazzy Bazz…","f","Juvénile (Éveil Sango)","2014-02-05","15-flows-feat-disiz-orelsan-gringe-jazzy-bazz-deen/1742587886?i=1742587896","g324aTr47cE"],
+["15flows","15 flows","Éveil Sango ft. Deen Burbigo, Disiz, Orelsan, Gringe…","f","Juvénile (Éveil Sango)","2014-02-05","15-flows-feat-disiz-orelsan-gringe-jazzy-bazz-deen/1742587886?i=1742587896","g324aTr47cE"],
 ["sportdechambre","Sport de chambre","Zekwé Ramos ft. Black Brut & Deen Burbigo","f","Seleçao 2.0 (Zekwé Ramos)","2014-04-28","sport-de-chambre-feat-black-brut-deen-burbigo/857639388?i=857639412","uTVNFwYhpi4"],
 ["electronlibre","Electron Libre","Doums ft. Jazzy Bazz, Deen Burbigo, 2zer & Eff Gee","f","Pull à capuche et billets mauves (Doums)","2014","","6-g0WdM5Bu0"],
 ["fontedesglaces","Fonte des glaces","Deen Burbigo & JP Manova","g","Appelle-moi MC, Vol. 2","2015-02-23","fonte-des-glaces/956873247?i=956873259","JonXGvDIvQE"],
@@ -122,7 +122,7 @@ sons: [
 // Ajoutés le 23/12/2026 depuis la chaîne YouTube. Le 2 final : ils arrivent décochés dans les parties déjà commencées.
 ["avertis","Avertis","Deen Burbigo","s","Sur YouTube","2015-04-24","","h18_U3ReYOA",2],
 ["addictions","Addictions","Deen Burbigo","s","Sur YouTube","2015-05-22","","bufHk_FKdp0",2],
-["membresdegang","Membres de gang","Deen Burbigo & The Alchemist","g","Sur YouTube","2017-10-05","","elrygKCqvvY",2],
+["membresdegang","Membres de gang","Deen Burbigo & The Alchemist","s","Sur YouTube","2017-10-05","","elrygKCqvvY",2],
 ],
 
 // Ordre de départ « popularité » : streams (Deezer) et vues YouTube, à parts égales
