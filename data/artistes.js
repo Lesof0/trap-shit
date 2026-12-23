@@ -1,9 +1,10 @@
 /* Les cartes de l'accueil, dans l'ordre d'affichage.
    « fichier » : le fichier de données de l'artiste. Sans fichier, la carte s'affiche « Bientôt ».
+   « albums: false » : pas d'album à tirer au sort pour le mini-tournoi.
    Pour ajouter un artiste : copier data/huntrill.js (ou data/projets-2026.js pour classer des albums), le remplir, puis l'ajouter ici. */
 APPRAP.ARTISTES = [
   { id: 'huntrill', nom: 'Huntrill', infos: '67 sons depuis 2022 · solos et feats', fichier: 'data/huntrill.js?v=9' },
-  { id: 'projets-2026', nom: 'Projets 2026', infos: '862 albums, mixtapes et EP sortis cette année', fichier: 'data/projets-2026.js?v=2' },
+  { id: 'projets-2026', nom: 'Projets 2026', infos: '862 albums, mixtapes et EP sortis cette année', fichier: 'data/projets-2026.js?v=2', albums: false },
   { id: 'booba', nom: 'Booba', infos: '321 sons de 1996 à 2026 · solos, feats et Lunatic', fichier: 'data/booba.js?v=5' },
   { id: 'damso', nom: 'Damso', infos: '166 sons de 2012 à 2025 · solos et feats', fichier: 'data/damso.js?v=4' },
   { id: 'luv-resval', nom: 'Luv Resval', infos: '141 sons de 2014 à 2026 · solos et feats', fichier: 'data/luv-resval.js?v=4' },

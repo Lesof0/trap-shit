@@ -11,12 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=17">
+<link rel="stylesheet" href="css/site.css?v=18">
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="index.html">TRAP-SHIT</a>
-  <nav aria-label="Menu"><a href="mes-classements.html">Mes classements</a><a id="lien-compte" href="compte.html">Connexion</a></nav>
+  <nav aria-label="Menu"><a href="jeux.html">Mini-jeux</a><a href="mes-classements.html">Mes classements</a><a id="lien-compte" href="compte.html">Connexion</a></nav>
 </div></header>
 <section class="hero"><div class="wrap">
   <div>
@@ -26,6 +26,10 @@
   <div class="affiche" aria-hidden="true"><small>Duel 12 sur ~258</small><b>V</b><i>VS</i><b>TERMINAL 7</b><span>Huntrill · tu choisis lequel passe devant</span></div>
 </div></section>
 <main class="wrap">
+  <h2 class="sec">Mini-tournoi</h2>
+  <button class="artist mini" data-mini="1"><span class="an">Un album au hasard</span><span class="ai">Un album est tiré au sort et tu classes tous ses sons. Environ 5 minutes, seul ou à plusieurs.</span><span class="go">Tirer un album ▶</span></button>
+  <h2 class="sec"><a href="jeux.html">Mini-jeux</a> <span>11 jeux, de 1 à 10 minutes</span></h2>
+  <ul class="raccourcis"><li><a class="ghost" href="jeux.html#blind">Blind test</a></li><li><a class="ghost" href="jeux.html#top5">Top 5 à l’aveugle</a></li><li><a class="ghost" href="jeux.html#top5-rappeurs">Top 5 rappeurs</a></li><li><a class="ghost" href="jeux.html#emojis">Titres en émojis</a></li><li><a class="ghost" href="jeux.html#indices">Le rappeur en 3 indices</a></li><li><a class="ghost" href="jeux.html#relie">Relie-les</a></li><li><a class="ghost" href="jeux.html#streams">Le plus de streams</a></li><li><a class="ghost" href="jeux.html#grille">La grille</a></li><li><a class="ghost" href="jeux.html#equipe">15 € pour ton équipe</a></li><li><a class="ghost" href="jeux.html#imposteur">L’imposteur</a></li><li><a class="ghost" href="jeux.html#buzzer">Blind test en équipe</a></li></ul>
   <h2 class="sec" id="artistes">Choisis un tournoi</h2>
   <div class="artists" id="artists"></div>
   <h2 class="sec"><a href="mes-classements.html">Mes classements</a></h2>
@@ -34,10 +38,10 @@
 </main>
 <dialog id="lancer" aria-labelledby="lancer-titre"></dialog>
 <script src="js/config.js?v=8"></script>
-<script src="js/commun.js?v=13"></script>
-<script src="data/artistes.js?v=15"></script>
+<script src="js/commun.js?v=14"></script>
+<script src="data/artistes.js?v=16"></script>
 <script src="js/nuage.js?v=11"></script>
-<script src="js/parties.js?v=10"></script>
-<script src="js/accueil.js?v=11"></script>
+<script src="js/parties.js?v=11"></script>
+<script src="js/accueil.js?v=12"></script>
 </body>
 </html>

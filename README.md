@@ -9,11 +9,12 @@ Site statique : HTML, CSS et JavaScript classique. Aucune dépendance, aucune é
 ## Structure
 
 ```
-index.html            accueil : un artiste par carte, lancement solo / à plusieurs, dernières parties
+index.html            accueil : mini-tournoi, un artiste par carte, lancement solo / à plusieurs, dernières parties
 jouer.html            l'app de duels (jouer.html?p=<id de la partie>)
 mes-classements.html  toutes les parties, en cours et terminées
+jeux.html             les 11 mini-jeux (jeux.html#blind, #top5, #grille…)
 comparer.html         le classement d'un pote (tout est dans le lien) face au tien
-compte.html           connexion, création de compte, mot de passe oublié
+compte.html           connexion, création de compte, mot de passe oublié, et « Tes stats »
 css/site.css          tout le style (noir, jaune, rouge ; Big Shoulders Display + Archivo)
 js/config.js          URL et clé publique Supabase (vides = site sans comptes)
 js/commun.js          outils communs : stockage des parties, chargement des artistes
@@ -21,12 +22,18 @@ js/nuage.js           comptes et sauvegarde en ligne (Supabase, chargé depuis j
 js/parties.js         liste des parties, suppression, import d'une sauvegarde
 js/accueil.js         cartes artistes et fenêtre de lancement
 js/compte.js          page Compte
+js/stats.js           « Tes stats », calculées à partir des parties (page Compte)
 js/moteur.js          calcul des classements (tri fusion + vérification finale), sans affichage
 js/duels.js           page de jeu : vues Duel / Classements / Choix / Sons / Réglages
 js/comparer.js        page Comparer
+js/jeux.js            mini-jeux : menu, écrans, son, recherche, records (objet MJ)
+js/jeux-solo.js       top 5 à l'aveugle (sons, albums, rappeurs), blind test, émojis, 3 indices
+js/jeux-culture.js    relie-les, le plus de streams, la grille
+js/jeux-potes.js      15 € pour ton équipe, l'imposteur, blind test en équipe
 data/artistes.js      la liste des cartes de l'accueil
 data/huntrill.js      les sons de Huntrill (un fichier par artiste ; format détaillé en haut de data/booba.js)
 data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)
+data/jeux-*.js        données des mini-jeux (rappeurs, feats, streams, émojis, sons), relevées en décembre 2026
 supabase/schema.sql   la table « parties » et ses règles d'accès (RLS)
 ```
 
@@ -38,6 +45,17 @@ Une sélection de sons pas encore appliquée (onglet Sons) est gardée à part, 
 
 Le type d'un son (4e case) décide s'il compte comme solo ou comme feat : `s` = l'artiste est seul à rapper ou chanter, tout le reste est un feat.
 Un producteur, un DJ, un musicien ou un média crédité ne fait pas un feat ; un invité pas annoncé dans le titre, si.
+
+## Mini-tournoi et stats
+
+Mini-tournoi : un album (ou mixtape, EP) de 8 à 25 sons est tiré au sort, et la partie porte sur ses sons seulement. C'est une partie normale : son nom d'album vient de la sélection (`albumDe` dans `js/commun.js`). `albums: false` dans `data/artistes.js` retire une carte du tirage.
+
+Stats : un seul classement par artiste (fini d'abord, puis le plus long). La note d'un album ou d'une année est la place moyenne de ses sons ; il en faut au moins 3 pour un album, 5 pour une année.
+
+## Mini-jeux
+
+Ils ne touchent ni aux parties ni à Supabase. Records et prénoms restent dans le navigateur (`apprap-jeux`, `apprap-noms-*`). Les extraits de 30 s viennent d'Apple (itunes.apple.com), les photos de Deezer.
+Après un changement dans `data/jeux-*.js`, augmenter `VERSION` en haut de `js/jeux.js`. `data/jeux-sons.js` est un résumé des fichiers artistes : à refaire quand un titre ou un crédit change.
 
 ## Ajouter un artiste
 
@@ -59,5 +77,5 @@ puis ouvrir http://localhost:8000.
 Voir `GUIDE-mise-en-ligne.md`.
 
 Après chaque modification d'un fichier `css/` ou `js/`, augmente le numéro `?v=` dans les balises
-`<script>` et `<link>` des 5 pages HTML (par exemple `?v=5` → `?v=6`) : sinon les navigateurs
+`<script>` et `<link>` des 6 pages HTML (par exemple `?v=5` → `?v=6`) : sinon les navigateurs
 peuvent garder l'ancienne version en mémoire.

@@ -57,12 +57,14 @@ const genreDe = () => {
   const g = new Set(ART.genres && !depart ? S.map(id => A.genre(BY[id])) : []);
   return g.size === 1 ? [...g][0] : '';
 };
+// le nom de l'album quand la partie porte exactement sur un album (mini-tournoi), sinon ''
+const albumDe = () => A.albumDe(ART, S, cfg.vu);
 document.querySelector('#nav a[href="#sons"]').textContent = maj1(MOTS);
 const annoncer = t => { const el = document.getElementById('annonce'); if (el) { el.textContent = ''; setTimeout(() => { el.textContent = t; }, 50); } };
 
 function setCfg(c) {
   cfg = M.cfgPropre(c, ART, IDS); S = M.ordreDepart(ART, cfg);
-  const g = genreDe(), t = 'Tournoi ' + ART.nom + (g ? ` · ${g}s` : '');
+  const al = albumDe(), g = al ? '' : genreDe(), t = al ? `${al} · ${ART.nom}` : 'Tournoi ' + ART.nom + (g ? ` · ${g}s` : '');
   document.title = t + ' · Trap-Shit'; document.getElementById('artiste').textContent = t;
 }
 function compute() {
@@ -99,7 +101,8 @@ function packed(p) { const o = {}; for (const k in dec[p]) o[k] = [dec[p][k], st
 function remplir(T) {
   const ch = {}; IDS.forEach(p => { ch[p] = packed(p); });
   partie.choix = ch; partie.cfg = cfg; partie.joueurs = J;
-  partie.resume = { choix: IDS.reduce((n, p) => n + Object.keys(dec[p]).length, 0), fini: !T.cur, genre: genreDe() };
+  const album = albumDe();
+  partie.resume = { choix: IDS.reduce((n, p) => n + Object.keys(dec[p]).length, 0), fini: !T.cur, genre: album ? '' : genreDe(), album: album.slice(0, 60) };
 }
 function save(T, touch = true) {
   remplir(T);
@@ -220,14 +223,15 @@ function vDuel(T) {
     + (votant ? '' : juryH(T)) + tools;
 }
 function vFin(T) {
+  const encore = albumDe() ? '<a class="ghost" href="index.html#mini">Tirer un autre album</a>' : '';
   const compteCta = N.actif && !A.compte() ? `<div class="warn">Pour l’instant, ${SOLO ? 'ton classement est gardé' : 'ces classements sont gardés'} seulement dans ce navigateur. <a class="linkish" href="compte.html?nouveau=1&amp;retour=${encodeURIComponent('jouer.html?p=' + partie.id)}">Crée un compte</a> pour ne pas ${SOLO ? 'le' : 'les'} perdre.</div>` : '';
   if (SOLO || cfg.present.length === 1) {
     const p = cfg.present[0];
     return `<div class="done"><h2>Ton top est tombé</h2>${podiumH(ordre(p, T))}
-      <div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button><a class="ghost" href="#classements">Voir tout le classement</a></div>${suiteH(T)}${compteCta}</div>`;
+      <div class="actions"><button class="btn" data-partager="${p}">Comparer avec un pote</button><a class="ghost" href="#classements">Voir tout le classement</a>${encore}</div>${suiteH(T)}${compteCta}</div>`;
   }
   return `<div class="done"><h2>Les classements sont prêts</h2><p class="note">Le podium du classement moyen :</p>${podiumH(moyenne(cfg.present, T).map(r => r.id))}
-    <div class="actions"><a class="btn" href="#classements">Voir les classements</a></div>${suiteH(T)}${compteCta}</div>`;
+    <div class="actions"><a class="btn" href="#classements">Voir les classements</a>${encore}</div>${suiteH(T)}${compteCta}</div>`;
 }
 // partie rapide terminée : proposer de départager aussi les ex aequo
 function suiteH(T) {
@@ -322,9 +326,10 @@ function vSons() {
 }
 function opt(name, val, cur, label, type = 'radio') { return `<label class="opt"><input type="${type}" name="${name}" value="${esc(val)}" ${cur ? 'checked' : ''}>${label}</label>`; }
 function vReglages(T) {
+  const rapide = A.estCourt(T.n, cfg.top), top = rapide ? cfg.top : A.topRapide(T.n);
   return `${SOLO ? '' : `<div class="panel"><h3>Cet écran</h3><div class="row">${opt('me', 'all', me === 'all', 'Tous les joueurs')}${IDS.map(p => opt('me', p, me === p, 'Seulement ' + nm(p))).join('')}</div><p class="note" style="margin:-4px 0 0">Ne concerne que cet appareil. Avec « Seulement… », on vote en touchant directement l’affiche.</p></div>`}
   <div class="panel">${SONGS.some(s => s.yt) ? `<h3>Lecteur intégré</h3><div class="row">${opt('src', 'yt', src === 'yt', 'YouTube (clip ou son)')}${opt('src', 'am', src === 'am', 'Apple Music')}</div>` : ''}
-  <h3>Longueur de la partie</h3><div class="row">${opt('top', 'non', cfg.top > 0, `Rapide : top ${cfg.top || A.TOP} exact, puis des groupes ex aequo (environ ${A.estimation(T.n, cfg.verif, cfg.top || A.TOP)} duels)`)}${opt('top', 'oui', !cfg.top, `Complète : tout est départagé (environ ${A.estimation(T.n, cfg.verif)} duels)`)}</div><p class="note" style="margin:-4px 0 12px">Se change à tout moment sans perdre les choix.</p>
+  ${top ? `<h3>Longueur de la partie</h3><div class="row">${opt('top', 'non', rapide, `Rapide : top ${top} exact, puis des groupes ex aequo (environ ${A.estimation(T.n, cfg.verif, top)} duels)`)}${opt('top', 'oui', !rapide, `Complète : tout est départagé (environ ${A.estimation(T.n, cfg.verif)} duels)`)}</div><p class="note" style="margin:-4px 0 12px">Se change à tout moment sans perdre les choix.</p>` : ''}
   <h3>Vérification finale</h3><div class="row">${opt('verif', 'on', cfg.verif, 'Oui : chaque ' + MOT + ' affronte son voisin du dessus à la fin')}${opt('verif', 'off', !cfg.verif, 'Non')}</div><p class="note" style="margin:-4px 0 12px">Rattrape les choix « pas logiques » (A bat B, B bat C, mais C bat A). Se change à tout moment sans perdre les choix.</p>
   ${SOLO ? '' : `<h3>Qui joue</h3><div class="row">${IDS.map(p => opt('present', p, cfg.present.includes(p), nm(p), 'checkbox')).join('')}</div><p class="note" style="margin:-4px 0 0">Un joueur décoché garde ses choix : recoche-le et il reprend où il en était.</p>`}</div>
   <div class="panel"><h3>${SOLO ? 'Ton prénom' : 'Prénoms'}</h3><div class="row">${J.map((j, i) => `<label class="fld nmf" style="${cv(j.id)}">${SOLO ? 'Prénom' : 'Joueur ' + (i + 1)}<input data-rename="${j.id}" maxlength="${A.MAX_NOM}" value="${esc(j.nom)}"></label>`).join('')}</div></div>
@@ -445,7 +450,7 @@ document.addEventListener('change', e => {
   else if (i.name === 'me') { me = i.value; local.set('apprap-ecran-' + partie.id, me); }
   else if (i.name === 'src') { src = i.value; local.set('apprap-src', src); }
   else if (i.name === 'verif') { saveCfg({ ...cfg, verif: i.value === 'on' }); const again = view.querySelector(`input[name=verif][value=${i.value}]`); if (again) again.focus(); }
-  else if (i.name === 'top') { saveCfg({ ...cfg, top: i.value === 'oui' ? 0 : A.TOP }); const again = view.querySelector(`input[name=top][value=${i.value}]`); if (again) again.focus(); }
+  else if (i.name === 'top') { saveCfg({ ...cfg, top: i.value === 'oui' ? 0 : A.topRapide(S.length) || A.TOP }); const again = view.querySelector(`input[name=top][value=${i.value}]`); if (again) again.focus(); }
   else if (i.name === 'rand') { rand = i.checked; local.set('apprap-rand', rand); }
   else if (i.name === 'present') {
     const pres = [...document.querySelectorAll('input[name=present]:checked')].map(x => x.value);

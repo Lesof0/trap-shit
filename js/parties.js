@@ -12,9 +12,9 @@ const quand = t => { const d = new Date(t), now = new Date();
 const nomArtiste = id => (A.ARTISTES.find(x => x.id === id) || { nom: id }).nom;
 function ligne(p) {
   const r = p.resume;
-  return `<article class="party"><div><h3>${esc(nomArtiste(p.artiste))}<span>${p.joueurs.length > 1 ? 'À plusieurs' : 'Solo'}</span></h3>
+  return `<article class="party"><div><h3>${esc(r.album || nomArtiste(p.artiste))}<span>${p.joueurs.length > 1 ? 'À plusieurs' : 'Solo'}</span></h3>
     <div class="who">${p.joueurs.map(j => `<span style="--c:${j.couleur}">${esc(j.nom)}</span>`).join('')}</div>
-    <p class="sub">${r.genre ? A.GENRES[r.genre] + ' · ' : ''}${r.fini ? 'Terminée' : 'En cours'} · ${r.choix} choix · ${r.fini ? 'finie' : r.choix ? 'dernier choix' : 'créée'} le ${quand(p.maj)}${A.store.brouillon(p.id) ? ' · sélection en préparation' : ''}</p></div>
+    <p class="sub">${r.album ? 'Album de ' + esc(nomArtiste(p.artiste)) + ' · ' : r.genre ? A.GENRES[r.genre] + ' · ' : ''}${r.fini ? 'Terminée' : 'En cours'} · ${r.choix} choix · ${r.fini ? 'finie' : r.choix ? 'dernier choix' : 'créée'} le ${quand(p.maj)}${A.store.brouillon(p.id) ? ' · sélection en préparation' : ''}</p></div>
     <div class="pa"><a class="primary" href="jouer.html?p=${encodeURIComponent(p.id)}">${r.fini ? 'Voir les classements' : 'Reprendre'}</a>
     <button class="ghost" data-del="${esc(p.id)}">Supprimer</button></div></article>`;
 }
@@ -31,6 +31,7 @@ function rendre() {
     if (finies.length) html += `<h2 class="sec small">Terminées <span>${finies.length}</span></h2>` + finies.map(ligne).join('');
   }
   if (limite && L.length > limite) html += `<p><a class="linkish" href="mes-classements.html">Tout voir (${L.length} parties)</a></p>`;
+  if (!limite && L.length) html += '<p><a class="linkish" href="compte.html#stats">Voir mes stats</a></p>';
   html += `<p class="note">${c ? 'Enregistrées dans ton compte et dans ce navigateur.' : 'Gardées dans ce navigateur.'}
     <label class="linkish">Importer une sauvegarde (.json)<input type="file" accept=".json,application/json" id="import" class="vh"></label></p>`;
   box.innerHTML = html;
@@ -65,7 +66,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const p = A.store.get(b.dataset.del);
   if (!p) return;
-  if (!confirm(`Supprimer la partie ${nomArtiste(p.artiste)} de ${p.joueurs.map(j => j.nom).join(', ')} ? Ses choix seront perdus${p.compte ? ', aussi dans ton compte' : ''}.`)) return;
+  if (!confirm(`Supprimer la partie ${p.resume.album || nomArtiste(p.artiste)} de ${p.joueurs.map(j => j.nom).join(', ')} ? Ses choix seront perdus${p.compte ? ', aussi dans ton compte' : ''}.`)) return;
   if (A.nuage) A.nuage.supprimer(p); else A.store.suppr(p.id);
   rendre();
 });

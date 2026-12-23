@@ -1,0 +1,142 @@
+/* Trap-Shit : mini-jeux « Pour les calés » : relier deux rappeurs par leurs feats, le plus de streams, la grille 3×3. */
+(function () {
+'use strict';
+const J = window.MJ, A = J.A, esc = J.esc, vue = J.vue;
+
+// ---- relie deux rappeurs ----
+let nivRelie = 'connus';
+J.ajouter({ id: 'relie', groupe: 'culture', nom: 'Relie-les', deco: '↔', infos: 'Deux rappeurs, un chemin de feats entre eux : trouve le plus court.', meta: '460 artistes · 2 min',
+  regle: 'Va du premier rappeur au second en passant par des gens qui ont fait un son ensemble. Le moins d’étapes possible.',
+  ouvrir() {
+    J.avec(J.charger('feats', 'rappeurs'), ([F, R]) => {
+      const V = F.noms.map(() => new Map());
+      for (let i = 0; i < F.liens.length; i += 3) { const [a, b, t] = F.liens.slice(i, i + 3); V[a].set(b, F.titres[t]); V[b].set(a, F.titres[t]); }
+      const fiches = new Map(R.map(p => [J.plat(p[0]), p])), tete = (n, c) => J.photo(fiches.get(J.plat(F.noms[n])), c);
+      // étapes jusqu'à « but » depuis chaque artiste
+      const distances = but => { const d = Array(V.length).fill(-1); d[but] = 0; for (let f = [but]; f.length;) { const g = []; f.forEach(x => V[x].forEach((_, y) => { if (d[y] < 0) { d[y] = d[x] + 1; g.push(y); } })); f = g; } return d; };
+      const court = (de, d) => { const c = [de]; while (d[c[c.length - 1]] > 0) { const x = c[c.length - 1]; c.push(J.melange([...V[x].keys()].filter(y => d[y] === d[x] - 1))[0]); } return c; };
+      const chaineH = (c, but, fini) => `<ol class="chaine">${c.map((n, i) => `${i ? `<li class="lien-son">${esc(V[c[i - 1]].get(n))}</li>` : ''}<li class="maillon">${tete(n, 'mini-tete')}<b>${esc(F.noms[n])}</b></li>`).join('')}${fini ? '' : `<li class="lien-son vide">?</li><li class="maillon but">${tete(but, 'mini-tete')}<b>${esc(F.noms[but])}</b></li>`}</ol>`;
+      const lancer = () => {
+        const choix = F.depart.slice(0, nivRelie === 'connus' ? 40 : F.depart.length); // du plus suivi au moins suivi
+        let de, but, d;
+        do { [de, but] = J.melange(choix); d = distances(but); } while (d[de] < 2 || d[de] > 3);
+        const min = d[de], c = [de], liste = F.noms.map((t, n) => ({ t, n }));
+        const dessine = msg => {
+          vue(`${chaineH(c, but)}<p class="verdict" role="status">${esc(msg || `Possible avec ${min - 1} personne${min > 2 ? 's' : ''} entre les deux.`)}</p><div id="q-champ"></div>
+            <p class="tools">${c.length > 1 ? '<button class="lien" data-a="retour">Enlever le dernier</button>' : ''}<button class="lien" data-a="abandon">Voir une solution</button></p>`, {
+            retour() { c.pop(); dessine(); },
+            abandon() { const s = court(de, d); J.fin({ titre: 'Le plus court', corps: chaineH(s, but, true), rejouer: lancer, libelle: 'Deux autres' }); } });
+          const der = c[c.length - 1];
+          J.champ(J.scene().querySelector('#q-champ'), liste, { label: `Qui a fait un son avec ${F.noms[der]} ?`, aide: 'Écris un nom', quand({ n }) {
+            if (c.includes(n)) return dessine(`${F.noms[n]} est déjà dans la chaîne.`);
+            if (!V[der].has(n)) return dessine(`Pas de son de ${F.noms[der]} avec ${F.noms[n]} dans notre liste. Essaie quelqu’un d’autre.`);
+            c.push(n);
+            if (n !== but && V[n].has(but)) c.push(but); // la dernière étape se fait toute seule
+            if (c[c.length - 1] !== but) return dessine();
+            const e = c.length - 1;
+            J.fin({ titre: e === min ? 'Parfait' : 'Reliés !', texte: `${J.pluriel(e, 'feat')} pour les relier${e === min ? ', impossible de faire plus court.' : `, le plus court en demande ${min}.`}`, corps: chaineH(c, but, true), rejouer: lancer, libelle: 'Deux autres' });
+          } });
+        };
+        dessine();
+      };
+      vue(`<form class="panel dl">${J.radios('niv', 'Qui relier ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], nivRelie)}<div class="dact"><button class="primary">Jouer</button></div></form>`);
+      J.scene().querySelector('form').addEventListener('submit', e => { e.preventDefault(); nivRelie = J.lu('niv'); lancer(); });
+    }, this.ouvrir.bind(this));
+  } });
+
+// ---- le plus de streams ----
+const M = n => Math.round(n) + ' millions';
+J.ajouter({ id: 'streams', groupe: 'culture', nom: 'Le plus de streams', deco: '+/−', infos: 'Deux sons : lequel a été le plus écouté sur Spotify ? Une erreur et c’est fini.', meta: '1 560 sons · 2 min',
+  regle: 'Touche le son le plus écouté sur Spotify. Les écarts se resserrent à chaque bonne réponse.',
+  ouvrir() {
+    J.avec(J.charger('streams', 'rappeurs'), ([S, R]) => {
+      const fiches = new Map(R.map(p => [p[0], p])), tete = x => J.photo(fiches.get(x[1].split(/,| & /)[0]) || null);
+      const lancer = () => {
+        let serie = 0, vus = new Set();
+        const paire = () => {
+          const large = Math.max(1.35, 3 - serie * .15), serre = Math.max(1.06, 1.5 - serie * .04);
+          for (let k = 0; ; k++) {
+            const a = S[J.alea(S.length)], b = S[J.alea(S.length)], r = Math.max(a[2], b[2]) / Math.min(a[2], b[2]);
+            if (a !== b && r >= serre && (r <= large || k > 400) && (a[1] !== b[1] || k > 200) && (k > 300 || !vus.has(a) && !vus.has(b))) { vus.add(a).add(b); return [a, b]; }
+          }
+        };
+        const face = (x, i, gagnant, choisi) => `<article class="face${gagnant === undefined ? '' : i === gagnant ? ' oui' : ' non'}">${tete(x)}<div><h2>${esc(x[0])}</h2><p>${esc(x[1])}</p>${gagnant === undefined ? `<button class="garde" data-a="choix" data-v="${i}">Celui-là</button>` : `<p class="streams">${M(x[2])}</p>${choisi === i ? '<p class="note" style="margin:0">Ton choix</p>' : ''}`}</div></article>`;
+        const pose = () => {
+          const [a, b] = paire(), g = a[2] > b[2] ? 0 : 1;
+          vue(`<p class="round"><b>Lequel a le plus de streams ?</b><span>Série : ${serie}</span></p><div class="faces">${face(a, 0)}<span class="vs" aria-hidden="true">VS</span>${face(b, 1)}</div>`, { choix(n) {
+            const ok = +n === g; if (ok) serie++;
+            vue(`<p class="round"><b class="verdict ${ok ? 'oui' : 'non'}" role="status">${ok ? 'Oui' : 'Non, perdu'}</b><span>Série : ${serie}</span></p><div class="faces">${face(a, 0, g, +n)}<span class="vs" aria-hidden="true">VS</span>${face(b, 1, g, +n)}</div><div class="actions"><button class="btn" data-a="suite" data-focus>${ok ? 'Suivant' : 'Voir ma série'}</button></div><p class="note">Écoutes Spotify relevées en décembre 2026 (kworb.net).</p>`, {
+              suite() { if (ok) pose(); else J.fin({ titre: `Série de ${serie}`, cle: 'streams', score: serie, texte: serie >= 15 ? 'Tu bosses chez Spotify ?' : serie >= 7 ? 'Belle série.' : 'Ça se joue à pas grand-chose.', rejouer: lancer }); } });
+          } });
+        };
+        pose();
+      };
+      lancer();
+    }, this.ouvrir.bind(this));
+  } });
+
+// ---- grille 3×3 ----
+const mots = s => J.plat(s.t).split(' ').filter(Boolean), an = s => +s.d.slice(0, 4);
+// invités d'un son : « Booba ft. Damso & Siboy » → damso, siboy
+const invites = s => s.c.split(/ ft\.? | feat\.? | x |, | & /i).map(x => J.plat(x)).filter(Boolean);
+function criteres(arts) {
+  const l = [
+    ['annee', 'Sorti avant 2019', s => an(s) > 0 && an(s) < 2019], ['annee', 'Sorti en 2019 ou 2020', s => an(s) === 2019 || an(s) === 2020], ['annee', 'Sorti en 2021 ou 2022', s => an(s) === 2021 || an(s) === 2022], ['annee', 'Sorti depuis 2023', s => an(s) >= 2023],
+    ['genre', 'En solo', s => A.genre(s) === 'solo'], ['genre', 'En feat', s => A.genre(s) === 'feat'],
+    ['titre', 'Un seul mot dans le titre', s => mots(s).length === 1], ['titre', 'Un chiffre dans le titre', s => /\d/.test(s.t)], ['titre', 'Titre de 3 mots ou plus', s => mots(s).length > 2]];
+  'abcdefghijlmnoprstv'.split('').forEach(x => l.push(['lettre', `Commence par ${x.toUpperCase()}`, s => J.plat(s.t)[0] === x]));
+  // l'invité que les trois ont le plus en commun
+  const n = arts.map(a => { const m = {}; a.sons.forEach(s => { if (A.genre(s) === 'feat') new Set(invites(s)).forEach(x => { m[x] = (m[x] || 0) + 1; }); }); return m; }), eux = arts.map(a => J.plat(a.nom));
+  const total = x => n.reduce((t, m) => t + m[x], 0);
+  Object.keys(n[0]).filter(x => x.length > 2 && !eux.includes(x) && n.every(m => m[x]) && total(x) > 3).sort((x, y) => total(y) - total(x)).slice(0, 1).forEach(x => {
+    const nom = arts[0].sons.flatMap(s => s.c.split(/ ft\.? | feat\.? | x |, | & /i)).find(y => J.plat(y) === x);
+    l.push(['invite', `Avec ${nom.trim()}`, s => invites(s).includes(x)]);
+  });
+  return l;
+}
+const CARTES = A.ARTISTES.filter(a => a.fichier && a.albums !== false);
+async function uneGrille() {
+  for (let k = 0; k < 12; k++) {
+    const arts = await Promise.all(J.melange(CARTES).slice(0, 3).map(a => A.chargerArtiste(a.id).then(D => ({ nom: a.nom, sons: D.sons }))));
+    const familles = {}, vus = new Set();
+    J.melange(criteres(arts)).filter(c => arts.every(a => new Set(a.sons.filter(c[2]).map(s => J.plat(s.t))).size >= (c[0] === 'invite' ? 1 : 4))).forEach(c => { if (!vus.has(c[0])) { vus.add(c[0]); familles[c[0]] = c; } });
+    const cols = ['invite', ...J.melange(['annee', 'genre', 'titre', 'lettre'])].map(f => familles[f]).filter(Boolean).slice(0, 3);
+    if (cols.length === 3) return { arts, cols: J.melange(cols) };
+  }
+  throw new Error('grille introuvable');
+}
+J.ajouter({ id: 'grille', groupe: 'culture', nom: 'La grille', deco: '3×3', infos: '9 cases : trouve un son qui colle à la fois au rappeur et à la colonne.', meta: '9 essais · 5 min',
+  regle: 'Dans chaque case, un son du rappeur de la ligne qui respecte la colonne. 9 essais pour 9 cases, et un son ne sert qu’une fois.',
+  ouvrir() {
+    const lancer = () => J.avec(uneGrille(), ({ arts, cols }) => {
+      const cases = Array(9).fill(null), pris = new Set(), titres = new Map();
+      let essais = 9;
+      arts.forEach(a => a.sons.forEach(s => { const k = J.plat(s.t); if (k && !titres.has(k)) titres.set(k, { t: s.t, k }); }));
+      const liste = [...titres.values()].sort((a, b) => a.t.localeCompare(b.t, 'fr'));
+      const table = sol => `<div class="grille" role="group" aria-label="Grille de 9 cases"><span class="coin-vide" aria-hidden="true"></span>${cols.map(c => `<span class="col">${esc(c[1])}</span>`).join('')}${arts.map((a, y) => `<span class="lig">${esc(a.nom)}</span>${cols.map((c, x) => { const n = y * 3 + x, s = cases[n];
+        return s ? `<span class="case oui">${esc(s)}</span>` : sol ? `<span class="case non">${esc(exemple(a, c))}</span>` : `<button class="case" data-a="case" data-v="${n}" aria-label="${esc(a.nom)}, ${esc(c[1])}">+</button>`; }).join('')}`).join('')}</div>`;
+      const exemple = (a, c) => { const l = a.sons.filter(s => c[2](s) && !pris.has(J.plat(s.t))); return l.length ? l[0].t : '–'; };
+      const dessine = (msg, bon) => vue(`<p class="round"><b>${J.pluriel(essais, 'essai')} restant${essais > 1 ? 's' : ''}</b><span>${cases.filter(Boolean).length} sur 9</span></p>${table()}<p class="verdict ${bon ? 'oui' : ''}" role="status">${esc(msg || 'Touche une case.')}</p><div id="q-champ"></div><p class="tools"><button class="lien" data-a="fini">J’abandonne, montre-moi</button></p>`, {
+        case(n, b) {
+          J.scene().querySelectorAll('.case').forEach(x => x.classList.toggle('ici', x === b));
+          const a = arts[Math.floor(n / 3)], c = cols[n % 3], z = J.scene().querySelector('#q-champ');
+          J.champ(z, liste, { label: `Un son de ${a.nom} · ${c[1][0].toLowerCase() + c[1].slice(1)}`, aide: 'Écris le titre', quand(it) {
+            if (pris.has(it.k)) return dessine(`« ${it.t} » est déjà dans la grille.`);
+            essais--;
+            const s = a.sons.find(x => J.plat(x.t) === it.k && c[2](x));
+            if (s) { cases[n] = s.t; pris.add(it.k); }
+            if (!essais || cases.every(Boolean)) return termine();
+            dessine(s ? `Oui, « ${s.t} ».` : `Non, « ${it.t} » ne va pas dans cette case.`, !!s);
+          } });
+          // au téléphone, le champ est sous la grille : on y va
+          const inp = z.querySelector('input'); inp.focus(); inp.scrollIntoView({ block: 'center' });
+        }, fini: () => termine() });
+      function termine() {
+        const n = cases.filter(Boolean).length;
+        J.fin({ titre: `${n} sur 9`, cle: 'grille', score: n, texte: n === 9 ? 'Grille pleine. Respect.' : 'En clair : une réponse possible pour les cases vides.', corps: table(true), rejouer: lancer, libelle: 'Nouvelle grille' });
+      }
+      dessine();
+    }, lancer);
+    lancer();
+  } });
+})();

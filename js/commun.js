@@ -61,7 +61,7 @@ function nettoyer(p) {
     cfg: cfgPropre(p.cfg), choix,
     creee: +p.creee || Date.now(), maj: +p.maj || +p.creee || Date.now(), rev: +p.rev || 0,
     compte: typeof p.compte === 'string' && /^[0-9a-f-]{36}$/i.test(p.compte) ? p.compte : null,
-    resume: { choix: +r.choix || 0, fini: !!r.fini, genre: r.genre === 'solo' || r.genre === 'feat' ? r.genre : '' } };
+    resume: { choix: +r.choix || 0, fini: !!r.fini, genre: r.genre === 'solo' || r.genre === 'feat' ? r.genre : '', album: typeof r.album === 'string' ? r.album.slice(0, 60) : '' } };
 }
 // Pseudo du compte : 2 à 20 caractères, lettres (accents compris), chiffres, espace, point, tiret, tiret bas.
 // Renvoie { pseudo } nettoyé, ou { erreur }.
@@ -78,6 +78,8 @@ const compte = () => { const c = local.get('apprap-compte', null); return c && t
 // Partie rapide (cfg.top) : les TOP premières places sont exactes, la suite est rangée en groupes ex aequo.
 // Les parties d'avant (sans cfg.top) restent complètes.
 const TOP = 20;
+// top exact d'une partie rapide de n sons : 20, 10 pour un gros album, 0 quand tout départager est déjà court
+const topRapide = n => n > TOP + 5 ? TOP : n > 18 ? 10 : 0;
 // « cfg » : la sélection de départ { excluded, vu } ; sans elle, celle de l'artiste (exclusParDefaut)
 function nouvellePartie(artiste, noms, cfg) {
   const t = Date.now(), c = compte();
@@ -162,6 +164,25 @@ function exclusGenre(ART, g) {
   const l = parPopularite(ART, ART.sons.filter(s => genre(s) === g).map(s => s.id)), garde = new Set(l.length > MAX_GENRE + 10 ? l.slice(0, MAX_GENRE) : l);
   return ART.sons.filter(s => !garde.has(s.id)).map(s => s.id);
 }
+// les albums, mixtapes et EP assez courts pour un mini-tournoi : [{ nom, an, ids }]
+const MIN_ALBUM = 8, MAX_ALBUM = 25, estAlbum = p => !!p && !/^(Single|Sur YouTube)|\(YouTube\)$/.test(p);
+function albums(ART) {
+  if (ART.mot !== 'son') return [];
+  const m = new Map();
+  ART.sons.forEach(s => { if (estAlbum(s.p)) { if (!m.has(s.p)) m.set(s.p, []); m.get(s.p).push(s); } });
+  return [...m].filter(([, l]) => l.length >= MIN_ALBUM && l.length <= MAX_ALBUM).map(([nom, l]) => ({ nom, an: anAlbum(l), ids: l.map(s => s.id) }));
+}
+// l'année d'un album : celle de la plupart de ses sons (certains sont sortis avant, en single)
+function anAlbum(l) {
+  const n = {}; l.forEach(s => { const a = s.d.slice(0, 4); n[a] = (n[a] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a] || b - a)[0] || '';
+}
+// le nom de l'album quand une sélection est exactement un album (les sons ajoutés au site après « vu » ne comptent pas), sinon ''
+function albumDe(ART, ids, vu) {
+  const p = ids.length ? ART.parId[ids[0]].p : '', l = new Set(ids);
+  if (ART.mot !== 'son' || ids.length < 3 || !estAlbum(p)) return '';
+  return ids.every(id => ART.parId[id].p === p) && ART.sons.every(s => s.p !== p || l.has(s.id) || s.v > (vu || 1)) ? p : '';
+}
 function chargerArtiste(id) {
   const info = api.ARTISTES.find(a => a.id === id && a.fichier);
   if (!info) return Promise.reject(new Error('Artiste inconnu : ' + id));
@@ -218,7 +239,7 @@ function estimation(n, verif = true, top = 0) {
   return Math.max(1, Math.round(estCourt(n, top) ? Math.min(complet, 2.55 * n + 1.35 * top + (verif ? top * .9 : 0)) : complet));
 }
 
-const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, GENRES, genre, parPopularite, exclus, exclusGenre, estimation, places, placesDe, estCourt, libPlace, listeTop, TOP, lienComparer, ARTISTES: [],
+const api = { esc, local, COULEURS, MAX_JOUEURS, MAX_NOM, store, nettoyer, nouvellePartie, compte, MAX_PSEUDO, verifierPseudo, ajouterArtiste, chargerArtiste, GENRES, genre, parPopularite, exclus, exclusGenre, albums, estAlbum, albumDe, anAlbum, topRapide, estimation, places, placesDe, estCourt, libPlace, listeTop, TOP, lienComparer, ARTISTES: [],
   ajoutsDecoches: true, apresSauvegarde: null };
 return api;
 })();

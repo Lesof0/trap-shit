@@ -32,13 +32,14 @@ function accord(o1, r1, r2) {
   return { pc: tot ? Math.round(ok / tot * 100) : 0, communs: c };
 }
 const lignes = (r1, r2, communs) => communs.map(id => { const x = r1.get(id), y = r2.get(id); return { id, a: x.m, b: y.m, la: A.libPlace(x), lb: A.libPlace(y), e: Math.round(Math.abs(x.m - y.m)) }; });
-// tes classements de cet artiste : [{ cle, nom, order, done, quand }]
-function mesClassements(ART) {
-  const out = [];
+// tes classements de cet artiste qui ont au moins 2 sons en commun avec le lien : [{ cle, nom, order, done, quand, communs }], le plus comparable d'abord
+function mesClassements(ART, ami) {
+  const out = [], S = new Set(ami);
   A.store.liste().filter(p => p.artiste === ART.id).forEach(p => {
-    M.classements(p, ART).forEach(c => { if (Object.keys(p.choix[c.joueur.id] || {}).length) out.push({ cle: p.id + '|' + c.joueur.id, nom: c.joueur.nom, couleur: c.joueur.couleur, order: c.order, top: c.top, done: c.done, quand: p.maj, partie: p.id }); });
+    M.classements(p, ART).forEach(c => { if (Object.keys(p.choix[c.joueur.id] || {}).length) out.push({ cle: p.id + '|' + c.joueur.id, nom: c.joueur.nom, couleur: c.joueur.couleur, order: c.order, top: c.top, done: c.done, quand: p.maj, partie: p.id, communs: c.order.filter(id => S.has(id)).length }); });
   });
-  return out.sort((x, y) => y.done - x.done || y.quand - x.quand);
+  const poids = m => m.communs * (m.done ? 2 : 1); // à peu près autant de sons en commun : celui qui est fini passe devant
+  return out.filter(m => m.communs > 1).sort((x, y) => poids(y) - poids(x) || y.quand - x.quand);
 }
 
 // ---- affichage ----
@@ -52,15 +53,17 @@ function phrase(pc, mot) {
   if (pc >= 45) return 'Autant d’accords que de désaccords.';
   return mot === 'son' ? 'Vous n’écoutez pas le même artiste.' : 'Vous n’avez pas les mêmes oreilles.';
 }
+// « Ipséité (Damso) » quand le lien porte exactement sur un album, sinon l'artiste
+const titreTop = (ART, ids) => { const al = A.albumDe(ART, ids); return al ? `${al} (${ART.nom})` : ART.nom; };
 function rendre(ART, L) {
-  const BY = ART.parId, nom = L.n, ami = L.r, mots = ART.mot + 's', mien = mesClassements(ART);
-  const tete = `<h1 class="sec">Le top ${esc(ART.nom)} de ${esc(nom)}</h1>
+  const BY = ART.parId, nom = L.n, ami = L.r, mots = ART.mot + 's', mien = mesClassements(ART, ami), titre = titreTop(ART, ami);
+  const tete = `<h1 class="sec">Le top ${esc(titre)} de ${esc(nom)}</h1>
     <p class="note">Classement reçu par lien (${ami.length} ${mots}). N’importe qui peut fabriquer un lien : rien ne prouve qu’il vient vraiment de ${esc(nom)}.</p>`;
   const podium = `<div class="podium">${ami.slice(0, 3).map((id, i) => `<div><em>${i + 1}</em><b>${esc(BY[id].t)}</b><span>${esc(BY[id].c)}</span></div>`).join('')}</div>`;
   if (!mien.length) {
     box.innerHTML = tete + podium + `<div class="panel" style="margin-top:20px"><h2 class="sec small" style="margin-top:0">Et toi ?</h2>
       <p class="note" style="margin:0 0 12px">Fais ton propre classement (des duels entre deux ${mots}, tu gardes ton préféré), puis reviens sur ce lien : tu verras à quel point vous êtes d’accord.</p>
-      <button class="btn" data-jouer="1">Faire mon classement ${esc(ART.nom)}</button></div>
+      <button class="btn" data-jouer="1">Faire mon classement ${esc(titre)}</button></div>
       <h2 class="sec small">Tout le classement de ${esc(nom)}</h2><div class="tops one"><section class="palm" style="--c:var(--ink)">${liste(BY, ami, L.t)}</section></div>`;
     return;
   }
@@ -97,7 +100,7 @@ async function demarrer() {
   try { ART = await A.chargerArtiste(art.id); } catch (e) { console.error(e); return erreur(); }
   const r = sonsDuLien(ART, L.r);
   if (!r) return erreur();
-  document.title = `Le top ${ART.nom} de ${L.n} · Trap-Shit`;
+  document.title = `Le top ${titreTop(ART, r)} de ${L.n} · Trap-Shit`;
   rendre(ART, { n: L.n, r, t: L.t });
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -105,7 +108,9 @@ async function demarrer() {
     else if (b.dataset.jouer) {
       const nomJ = A.local.get('apprap-prenom', '') || (A.compte() || {}).pseudo || 'Moi';
       // les mêmes sons que lui, sinon il y aurait peu à comparer (au-delà de 100 : la sélection de départ, pour que la partie reste courte)
-      const p = A.nouvellePartie(ART.id, [nomJ], r.length > 100 ? null : { excluded: ART.sons.filter(s => !r.includes(s.id)).map(s => s.id), vu: ART.version });
+      const memes = r.length <= 100;
+      const p = A.nouvellePartie(ART.id, [nomJ], memes ? { excluded: ART.sons.filter(s => !r.includes(s.id)).map(s => s.id), vu: ART.version, top: A.topRapide(r.length) } : null);
+      if (memes) p.resume.album = A.albumDe(ART, r);
       if (!A.store.save(p)) return alert('Impossible d’enregistrer la partie dans ce navigateur (stockage plein ou bloqué).');
       location.href = 'jouer.html?p=' + encodeURIComponent(p.id);
     }
