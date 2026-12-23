@@ -1,16 +1,57 @@
-/* Trap-Shit : mini-jeux, autour du même écran : 15 € pour ton équipe, l'imposteur, blind test en équipe. */
+/* Trap-Shit : mini-jeux, autour du même écran : ton équipe (prix fixes ou enchères), l'imposteur, blind test en équipe. */
 (function () {
 'use strict';
 const J = window.MJ, esc = J.esc, vue = J.vue;
 
-// ---- 15 € ----
+// ---- ton équipe ----
 const LIGNES = [['L’ancien', p => p[3] === 1], ['Années 2010', p => p[3] === 2], ['Nouvelle école', p => p[3] === 3], ['Marseille et le Sud', p => p[4] === 'M'], ['Belgique, Suisse et régions', p => p[4] === 'B' || p[4] === 'R']];
 const BUDGET = 15;
-J.ajouter({ id: 'equipe', nom: 'Ton équipe à 15 €', deco: '15€', infos: 'Cinq places, des rappeurs de 1 à 5 € : chacun monte son équipe avec le même budget.', meta: '1 à 6 joueurs · 5 min',
-  regle: 'Tout le monde a le même tirage et 15 €. Un rappeur par ligne, les plus suivis coûtent plus cher.',
+let mode = 'prix', argent = '100', taille = '5';
+// les équipes à la fin : « equipes » [[{ p, prix }]] ; à plusieurs, on touche celle qui gagne
+function bilan(noms, equipes, autre, gagnant) {
+  const vote = noms.length > 1 && gagnant === undefined;
+  J.fin({ titre: gagnant !== undefined ? `${noms[gagnant]} gagne` : noms.length > 1 ? 'Les équipes' : 'Ton équipe', texte: vote ? 'Défendez votre équipe, puis touchez celle qui gagne.' : '',
+    corps: `<div class="equipes">${equipes.map((e, i) => { const h = `<span class="nm">${esc(noms.length > 1 ? noms[i] : 'Ton équipe')}</span><span class="cinq">${e.map(o => `<span>${J.photo(o.p)}<b>${esc(o.p[0])}</b><small>${o.prix} €</small></span>`).join('')}</span>`;
+      return vote ? `<button class="equipe" style="--c:${J.couleur(i)}" data-gagne="${i}">${h}</button>` : `<div class="equipe${gagnant === i ? ' gagne' : ''}" style="--c:${J.couleur(i)}">${h}</div>`; }).join('')}</div>`, rejouer: autre, libelle: 'Nouveau tirage' });
+  J.scene().querySelectorAll('[data-gagne]').forEach(b => b.addEventListener('click', () => { bilan(noms, equipes, autre, +b.dataset.gagne); scrollTo(0, 0); }));
+}
+// les enchères : un rappeur à la fois, le plus offrant l'emporte, jusqu'à ce que toutes les équipes soient complètes
+function encheres(R, noms, autre) {
+  const N = +taille, passes = noms.length + 2, nb = N * noms.length + passes, l = R.filter(p => p[1] >= 150);
+  // autant de stars que de moins connus (R va du plus suivi au moins suivi), dans le désordre
+  const file = J.melange([0, 1, 2].flatMap(k => J.melange(l.slice(Math.floor(l.length * k / 3), Math.floor(l.length * (k + 1) / 3))).slice(0, Math.ceil(nb / 3)))).slice(0, nb);
+  const ventes = []; // { p, qui, prix, sort } ; qui = -1 : personne n'en a voulu, sort : attribué au hasard
+  let mises = []; // enchères sur le rappeur du moment : [joueur, montant]
+  const equipe = i => ventes.filter(v => v.qui === i), places = i => N - equipe(i).length, reste = i => equipe(i).reduce((n, v) => n - v.prix, +argent);
+  const plafond = i => reste(i) - places(i) + 1; // on garde toujours 1 € par place encore vide
+  const vend = (qui, prix, sort) => { ventes.push({ p: file[ventes.length], qui, prix, sort }); mises = []; dessine(); };
+  function dessine(foyer) {
+    const dedans = noms.map((_, i) => i).filter(i => places(i) > 0);
+    if (!dedans.length) { scrollTo(0, 0); bilan(noms, noms.map((_, i) => equipe(i)), autre); return; }
+    const p = file[ventes.length], m = mises[mises.length - 1], v = ventes[ventes.length - 1], laisse = passes - ventes.filter(x => x.qui < 0).length, seul = dedans.length === 1, haut = scrollY;
+    const passe = laisse > 0 ? `<button class="${seul ? 'ghost' : 'primary'}" data-a="passe">Personne n’en veut</button><span class="note" style="margin:0">Encore ${laisse} fois</span>` : seul ? '' : '<button class="primary" data-a="hasard">Personne n’en veut : au sort, pour 1 €</button>';
+    vue(`<p class="round"><b>Rappeur ${ventes.length + 1}</b><span>encore ${J.pluriel(dedans.reduce((n, i) => n + places(i), 0), 'place')} à remplir</span></p>
+      <div class="lot" style="--c:${m ? J.couleur(m[0]) : 'var(--jaune)'}">${J.photo(p)}<div><h2 tabindex="-1">${esc(p[0])}</h2><p>${esc(p[5])}${p[6].length ? ' · ' + esc(p[6].slice(0, 2).map(t => `« ${t} »`).join(', ')) : ''}</p><p class="mise" role="status">${m ? `<strong>${m[1]} €</strong> ${esc(noms[m[0]])}` : 'Qui commence ?'}</p></div></div>
+      <p class="tools vendu"><span role="status">${!v ? 'Personne ne sait qui arrive après.' : v.qui < 0 ? `Personne n’a voulu de ${esc(v.p[0])}.` : `${esc(v.p[0])} va à ${esc(noms[v.qui])} pour ${v.prix} €${v.sort ? ', au sort' : ''}.`}</span>${v ? `<button class="lien" data-a="revient"${m ? ' style="visibility:hidden"' : ''}>Annuler</button>` : ''}</p>
+      <div class="mises">${noms.map((n, i) => { const e = equipe(i), plein = !places(i);
+        return `<div class="parieur${m && m[0] === i ? ' mene' : ''}${plein ? ' plein' : ''}" style="--c:${J.couleur(i)}"><div><b>${esc(n)}</b><span>${plein ? 'Équipe complète' : `<strong>${reste(i)} €</strong> ${e.length} sur ${N}`}</span></div>${plein ? '' : [1, 5, 10].map(x => `<button data-a="mise" data-v="${i}-${x}" aria-label="${esc(n)} : ${x} € de plus"${(m ? m[1] : 0) + x > plafond(i) ? ' disabled' : ''}>+${x}</button>`).join('')}${e.length ? `<small>${e.map(x => `${esc(x.p[0])} ${x.prix} €`).join(', ')}</small>` : ''}</div>`; }).join('')}</div>
+      <div class="stickybar">${m ? `<button class="primary" data-a="adjuge">Adjugé à ${esc(noms[m[0]])} pour ${m[1]} €</button><button class="lien" data-a="recule">Annuler</button>` : `${seul ? `<button class="primary" data-a="prend">${esc(noms[dedans[0]])} le prend pour 1 €</button>` : ''}${passe}`}</div>`, {
+      mise(x) { const [i, n] = x.split('-').map(Number); mises.push([i, (m ? m[1] : 0) + n]); dessine(`[data-v="${x}"]`); },
+      recule() { mises.pop(); dessine('[data-a=recule]'); }, adjuge() { vend(m[0], m[1]); }, prend() { vend(dedans[0], 1); }, passe() { vend(-1, 0); }, hasard() { vend(dedans[J.alea(dedans.length)], 1, true); },
+      revient() { ventes.pop(); mises = v.qui < 0 || v.sort ? [] : [[v.qui, v.prix]]; dessine(); } });
+    scrollTo(0, haut);
+    const b = (foyer && J.scene().querySelector(foyer + ':not(:disabled)')) || J.scene().querySelector('.lot h2');
+    b.focus({ preventScroll: true });
+  }
+  dessine();
+  J.scene().scrollIntoView();
+}
+J.ajouter({ id: 'equipe', nom: 'Ton équipe à 15 €', deco: '15€', infos: 'À prix fixes ou aux enchères entre potes : chacun monte son équipe de rappeurs avec le même budget.', meta: '1 à 6 joueurs · 5 à 15 min',
+  regle: 'Tout le monde a le même budget. À la fin, chacun défend son équipe.',
   ouvrir() {
     J.avec(J.charger('rappeurs'), ([R]) => {
       const lancer = noms => {
+        if (mode === 'encheres') { encheres(R, noms, () => lancer(noms)); return; }
         const deja = new Set();
         // dans chaque ligne, un rappeur par prix : les plus suivis sur Deezer à 5 €, les moins suivis à 1 €
         const tirage = LIGNES.map(([nom, ok]) => {
@@ -28,20 +69,16 @@ J.ajouter({ id: 'equipe', nom: 'Ton équipe à 15 €', deco: '15€', infos: 'C
                 return `<button class="offre" data-a="prend" data-v="${y}-${x}" aria-pressed="${pris}"${trop ? ' disabled' : ''}>${J.photo(o.p)}<b>${esc(o.p[0])}</b><span>${o.prix} €</span></button>`; }).join('')}</div></section>`).join('')}
               <div class="stickybar"><button class="primary" data-a="ok"${vides ? ' disabled' : ''}>${vides ? `Encore ${J.pluriel(vides, 'place')}` : i < noms.length - 1 ? `Valider, au tour de ${esc(noms[i + 1])}` : 'Valider'}</button><span class="note" style="margin:0">${BUDGET - reste} € dépensés</span></div>`, {
               prend(v) { const [y, x] = v.split('-').map(Number), o = tirage[y].t[x], haut = scrollY; e[y] = e[y] === o ? null : o; dessine(); scrollTo(0, haut); const b = J.scene().querySelector(`[data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); },
-              ok() { equipes.push(e); scrollTo(0, 0); if (i < noms.length - 1) tour(i + 1); else bilan(); } });
+              ok() { equipes.push(e); scrollTo(0, 0); if (i < noms.length - 1) tour(i + 1); else bilan(noms, equipes, () => lancer(noms)); } });
           };
           dessine();
         };
-        const bilan = gagnant => {
-          const autre = () => lancer(noms);
-          J.fin({ titre: gagnant === undefined ? (noms.length > 1 ? 'Les équipes' : 'Ton équipe') : `${noms[gagnant]} gagne`, texte: noms.length > 1 && gagnant === undefined ? 'Défendez votre équipe, puis touchez celle qui gagne.' : '',
-            corps: `<div class="equipes">${equipes.map((e, i) => { const h = `<span class="nm">${esc(noms.length > 1 ? noms[i] : 'Ton équipe')}</span><span class="cinq">${e.map(o => `<span>${J.photo(o.p)}<b>${esc(o.p[0])}</b><small>${o.prix} €</small></span>`).join('')}</span>`;
-              return noms.length > 1 && gagnant === undefined ? `<button class="equipe" style="--c:${J.couleur(i)}" data-gagne="${i}">${h}</button>` : `<div class="equipe${gagnant === i ? ' gagne' : ''}" style="--c:${J.couleur(i)}">${h}</div>`; }).join('')}</div>`, rejouer: autre, libelle: 'Nouveau tirage' });
-          J.scene().querySelectorAll('[data-gagne]').forEach(b => b.addEventListener('click', () => { bilan(+b.dataset.gagne); scrollTo(0, 0); }));
-        };
         tour(0);
       };
-      J.joueurs({ min: 1, max: 6, mot: 'joueur', lancer });
+      const carte = (v, t, d) => `<label class="mode"><input type="radio" name="mode" value="${v}"${mode === v ? ' checked' : ''}><b>${t}</b><span>${d}</span></label>`;
+      J.joueurs({ min: 1, max: 6, mot: 'joueur', plus: () => `<fieldset class="modes"><legend>Comment on joue ?</legend>${carte('prix', 'Prix fixes', `${BUDGET} € chacun, des rappeurs de 1 à 5 €. Seul ou à plusieurs.`)}${carte('encheres', 'Enchères', 'Les rappeurs arrivent un par un, le plus offrant l’emporte. À partir de 2.')}</fieldset>
+        <div class="si-encheres">${J.radios('argent', 'Combien chacun ?', [['50', '50 €'], ['100', '100 €'], ['200', '200 €']], argent)}${J.radios('taille', 'Combien de rappeurs par équipe ?', [['3', '3'], ['5', '5']], taille)}<p class="note">À 5 ou 6 joueurs, prenez 3 rappeurs pour que ça reste court.</p></div>`,
+        lancer(noms) { mode = J.lu('mode') || mode; argent = J.lu('argent') || argent; taille = J.lu('taille') || taille; if (mode === 'encheres' && noms.length < 2) return 'Aux enchères, il faut être au moins 2 : ajoute un joueur.'; lancer(noms); } });
     }, this.ouvrir.bind(this));
   } });
 

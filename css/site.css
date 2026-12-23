@@ -419,6 +419,17 @@ button.case:hover,.case.ici{background:var(--soft);box-shadow:inset 0 0 0 4px va
 .equipe{border:3px solid var(--ink);border-left:12px solid var(--c);background:var(--paper);padding:12px;text-align:left;display:grid;gap:8px;width:100%}button.equipe:hover,.equipe.gagne{background:var(--jaune)}
 .equipe .nm{font:900 28px/1 'Big Shoulders Display',Impact,sans-serif;overflow-wrap:anywhere}
 .cinq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cinq span{display:block}.cinq span.tete{display:grid}.cinq b,.cinq small{display:block;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+/* enchères */
+.si-encheres{display:none;gap:16px}.panel:has([value=encheres]:checked) .si-encheres{display:grid}.si-encheres .note{margin:-6px 0 0}
+.lot{position:sticky;top:0;z-index:4;background:var(--ink);color:#fff;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:12px;margin-top:8px;border-left:12px solid var(--c);max-width:820px}
+.lot .tete{width:clamp(96px,18vw,160px);border-color:#fff}.lot h2{font-size:clamp(32px,7vw,60px);color:var(--jaune);overflow-wrap:anywhere}.lot h2:focus{outline:0}
+.lot p{margin:4px 0 0;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.lot .mise{font-weight:700;font-size:18px;min-height:44px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}
+.mise strong{font:900 44px/1 'Big Shoulders Display',Impact,sans-serif}.vendu{margin-top:4px;min-height:40px;font-size:15px;line-height:1.3}
+.mises{display:grid;gap:8px;margin-top:12px;max-width:820px}@media(min-width:900px){.mises{grid-template-columns:1fr 1fr}}
+.parieur{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,54px);gap:6px;align-items:center;align-content:start;border:2px solid var(--ink);border-left:12px solid var(--c);padding:8px}
+.parieur.mene{background:var(--jaune)}.parieur.plein{background:var(--soft)}.parieur b{display:block;line-height:1.2;overflow-wrap:anywhere}.parieur span{font-size:14px}
+.parieur strong{font:900 24px/1 'Big Shoulders Display',Impact,sans-serif}.parieur small{grid-column:1/-1;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.parieur button{background:var(--c);color:#fff;border:2px solid var(--ink);min-height:48px;padding:0;font:900 24px/1 'Big Shoulders Display',Impact,sans-serif;touch-action:manipulation}
 /* imposteur */
 .secret{border:3px solid var(--ink);border-top:14px solid var(--c);padding:22px 16px;margin-top:16px;max-width:460px;display:grid;gap:12px;justify-items:center;text-align:center}
 .secret p{margin:0}.secret h2{font-size:48px;overflow-wrap:anywhere}.secret .tete{width:220px}

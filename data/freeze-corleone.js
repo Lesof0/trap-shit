@@ -132,7 +132,7 @@ sons: [
 ["regnesurlemonde","Règne sur le monde","Freeze Corleone","s","Single","2021-12-02","r%C3%A8gne-sur-le-monde/1598245920?i=1598245922","x5RwULZwkEY"],
 ["bloods","BLOODS","ALP ft. Freeze Corleone","f","Single","2021-12-10","bloods-feat-freeze-corleone/1597911907?i=1597911932","YPZDDRAOUuc"],
 ["apocalypse","Apocalypse","Kaaris, Kalash Criminel & Freeze Corleone","f","Single","2022-01-27","apocalypse/1606898645?i=1606899102","JTGC4WY6uVY"],
-["fraude","FRAUDE","Amine Farsi & Freeze Corleone","f","Single","2022-05-11","fraude/1621747225?i=1621747235","yH2Pz_fCLf4"],
+["fraude","FRAUDE","Amine Farsi & Freeze Corleone","s","Single","2022-05-11","fraude/1621747225?i=1621747235","yH2Pz_fCLf4"],
 ["1000","1000","Doc OVG ft. Freeze Corleone","f","Single","2022-05-20","1000-feat-freeze-corleone/1625327382?i=1625327384","osGHE7towcM"],
 ["braquagealafri2","Braquage à l africaine 667","Sazamyzy, Freeze Corleone & Osirus Jack ft. Afro S, Norsacce Berlusconi, DOC OVG, Slim C & Black Jack OBS","f","Single","2022-06-09","braquage-%C3%A0-l-africaine-667-feat-afro-s-norsacce/1627315369?i=1627315370","u-ISolSAII8"],
 ["anarchie","Anarchie","Zesau, Freeze Corleone, Stavo & CDL","f","Single","2022-07-08","anarchie/1525504994?i=1525504997","y9oQXyzJ_Eg"],

@@ -88,7 +88,7 @@ sons: [
 ["carecommence","Ça recommence","Green Montana","s","Single","2020-01-31","%C3%A7a-recommence/1497416976?i=1497416977","RxW2xaLGons"],
 ["6am","6AM","Green Montana","s","Single","2020-02-28","6am/1500398550?i=1500398551","r470-TKH8mc"],
 ["moneytime","MONEYTIME","Oldpee ft. Green Montana","f","Single","2022-04-08","moneytime-feat-green-montana/1616721717?i=1616721924",""],
-["dad","DĀD","Green Montana & Shades","g","Single","2022-10-21","d%C4%81d/1650224958?i=1650224972","X2HX34VG49c"],
+["dad","DĀD","Green Montana & Shades","s","Single","2022-10-21","d%C4%81d/1650224958?i=1650224972","X2HX34VG49c"],
 ["92imaybach","92i MAYBACH","Green Montana","s","Single","2023-04-26","92i-maybach/1683508251?i=1683508533","OFqDl3UONDU"],
 ["gingermckenna","GINGER MC KENNA","Green Montana","s","Single","2023-04-26","ginger-mc-kenna/1683508251?i=1683508275","ZiMIlnkAiEk"],
 ["shelit","SHE LIT","J9ueve & Green Montana","f","Single","2024-04-24","she-lit/1742539364?i=1742539367","xMM7-txbesc"],

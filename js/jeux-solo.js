@@ -50,7 +50,7 @@ J.ajouter({ id: 'top5-rappeurs', nom: 'Top 5 rappeurs', deco: 'TOP', infos: 'Par
   regle: 'Cinq rappeurs sortent un par un. Tu donnes une place à chacun avant de voir le suivant, sans retour en arrière.',
   ouvrir() {
     J.avec(J.charger('rappeurs'), ([R]) => {
-      const lancer = () => aveugle(J.melange(R.filter(p => p[1] >= 200 && (epoque === '0' || p[3] === +epoque))).slice(0, 5).map(p => ({ t: p[0], s: p[5] || REGIONS[p[4]] || '', img: J.photo(p) })), lancer);
+      const lancer = () => aveugle(J.melange(R.filter(p => p[1] >= 200 && (epoque === '0' || p[3] === +epoque))).slice(0, 5).map(p => ({ t: p[0], s: p[5], img: J.photo(p) })), lancer);
       vue(`<form class="panel dl">${J.radios('epoque', 'Quels rappeurs ?', [['0', 'Tous'], ['1', 'Les anciens'], ['2', 'Années 2010'], ['3', 'Nouvelle école']], epoque)}<div class="dact"><button class="primary">Jouer</button></div></form>`);
       J.scene().querySelector('form').addEventListener('submit', e => { e.preventDefault(); epoque = J.lu('epoque'); lancer(); });
     }, this.ouvrir.bind(this));
@@ -149,7 +149,6 @@ J.ajouter({ id: 'emojis', nom: 'Quiz émojis', deco: '😎', infos: 'Un son ou u
 
 // ---- 3 indices ----
 const EPOQUES = { 1: 'Percée avant 2010', 2: 'Percée dans les années 2010', 3: 'Percée vers 2020 ou après' };
-const REGIONS = { P: 'Île-de-France', M: 'Sud de la France', R: 'Hors Île-de-France', B: 'Belgique ou Suisse' };
 let niveau = 'connus';
 J.ajouter({ id: 'indices', nom: 'Qui est-ce ?', deco: '???', infos: '3 indices pour trouver le rappeur : d’où il vient, avec qui il a posé, ses titres.', meta: '10 rappeurs · 4 min',
   regle: 'Trouve le rappeur, la rappeuse ou le groupe. Chaque indice de plus rapporte un point de moins.',
@@ -162,8 +161,8 @@ J.ajouter({ id: 'indices', nom: 'Qui est-ce ?', deco: '???', infos: '3 indices p
       const lancer = () => quiz({ cle: 'indices', points: [3, 2, 1], liste, label: 'C’est qui ?', aide: 'Écris un nom', rejouer: lancer, passe: n => n === 1 ? 'Deuxième indice' : 'Dernier indice',
         questions: J.melange(possibles.filter(p => niveau === 'tous' || p[1] >= 500)).slice(0, 10).map(p => {
           const avec = J.melange(feats(p)).slice(0, 3).map(v => F.noms[v]).join(', '), k = J.plat(p[0]);
-          const ind = [['Son coin et son époque', `${p[5] || REGIONS[p[4]] || 'France'} · ${EPOQUES[p[3]].toLowerCase()}`], ['A fait un son avec', avec], ['Ses titres', p[6].slice(0, 3).join(', ')]];
-          return { texte: p[0], juste: x => J.plat(x.t) === k, solution: `<div class="fiche">${J.photo(p)}<div><b>${esc(p[0])}</b><span>${esc(p[5] || REGIONS[p[4]] || '')}</span></div></div>`,
+          const ind = [['Son coin et son époque', `${p[5]} · ${EPOQUES[p[3]].toLowerCase()}`], ['A fait un son avec', avec], ['Ses titres', p[6].slice(0, 3).join(', ')]];
+          return { texte: p[0], juste: x => J.plat(x.t) === k, solution: `<div class="fiche">${J.photo(p)}<div><b>${esc(p[0])}</b><span>${esc(p[5])}</span></div></div>`,
             corps: n => `<ol class="indices">${ind.map(([t, x], m) => m <= n ? `<li><small>${t}</small>${esc(x)}</li>` : `<li class="cache"><small>Indice ${m + 1}</small>…</li>`).join('')}</ol>` };
         }) });
       vue(`<form class="panel dl">${J.radios('niveau', 'Quel niveau ?', [['connus', 'Les plus connus'], ['tous', 'Tout le monde']], niveau)}<div class="dact"><button class="primary">Jouer</button></div></form>`);

@@ -285,7 +285,7 @@ sons: [
 ["zenith","Zénith","mademoiselle lou ft. Booba","f","Single","2023-01-12","z%C3%A9nith-feat-booba/1662610776?i=1662610779","_-9ShTa9InE"],
 ["lecode","Le Code","Chaax ft. Booba","f","Single","2023-05-02","le-code-feat-booba/1685255985?i=1685256438","IYB_i3kcCog"],
 ["cocolia","Cocolia","Eliasno N-P ft. Booba","f","Single","2023-09-20","cocolia-feat-booba/1717456972?i=1717456973","zTIHCbEQQxg"],
-["nautilus","Nautilus","SubLife ft. Booba & Ghenda","f","Single","2024-11-14","nautilus-feat-booba-ghenda/1778884102?i=1778884109","XVTK2kXuRWE"],
+["nautilus","Nautilus","SubLife ft. Booba & Ghenda","s","Single","2024-11-14","nautilus-feat-booba-ghenda/1778884102?i=1778884109","XVTK2kXuRWE"],
 ["muaythai","Muay Thaï","Booba","s","Single","2024-12-03","muay-tha%C3%AF/1783160321?i=1783160633","s7xo0WjRUEc"],
 ["freestylecko","Freestyle CKO","Booba","s","Single","2024-12-23","freestyle-cko/1784738267?i=1784738539","Z9KmCBd7tWw"],
 ["keur","Këur","Booba","s","Single","2024-12-24","k%C3%ABur/1784739478?i=1784739490","CIczEM4hG8Y"],

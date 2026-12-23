@@ -250,7 +250,7 @@ sons: [
 ["baby","Baby","Kore & Vald","s","En Passant Pécho (Bande originale inspirée du film) (Kore)","2021-03-12","baby-extrait-de-la-bo-de-en-passant-p%C3%A9cho/1560029094?i=1560029670","SDTjv45A1TE"],
 ["alliance","Alliance","Sadek ft. Vald","f","Aimons-Nous Vivants (Sadek)","2021-04-08","alliance-feat-vald/1718998312?i=1718999247","Wvyjk0DQJj0"],
 ["fan","Fan","Bigflo & Oli ft. Vald","f","Les autres c’est nous (Bigflo)","2022-06-10","fan-feat-vald/1628919763?i=1628919781","3cqASl0AApI"],
-["diehard","DIE HARD","TODIEFOR, Vald, Vladimir Cauchemar, Creeds, Vortek's, RDØ, LESSSS, William Luck, NØNAME & SCHLASS","f","cross/øver (TODIEFOR)","2026-06-11","die-hard/6783869483?i=6783869505","YX4OHeUPB5M"],
+["diehard","DIE HARD","TODIEFOR, Vald, Vladimir Cauchemar, Creeds, Vortek's, RDØ, LESSSS, William Luck, NØNAME & SCHLASS","s","cross/øver (TODIEFOR)","2026-06-11","die-hard/6783869483?i=6783869505","YX4OHeUPB5M"],
 // Ajoutés le 23/12/2026 depuis la chaîne YouTube. Le 2 final : ils arrivent décochés dans les parties déjà commencées.
 ["tasbienmal","T'as bien mal","Vald","s","Sur YouTube","2016-08-19","","KHuO8Qo8_KM",2],
 ["ecailles","Écailles","DJ Weedim ft. Vald","s","Sur YouTube","2015-08-06","","kNaYV2jDork",2],

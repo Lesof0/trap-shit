@@ -30,7 +30,7 @@ js/comparer.js        page Comparer
 js/jeux.js            mini-jeux : menu, écrans, son, recherche, records (objet MJ)
 js/jeux-solo.js       top 5 à l'aveugle (sons, albums, rappeurs), blind test, quiz émojis, qui est-ce
 js/jeux-culture.js    relie deux rappeurs, qui a le plus de streams, morpion
-js/jeux-potes.js      ton équipe à 15 €, l'imposteur, blind test en équipe
+js/jeux-potes.js      ton équipe à 15 € (prix fixes ou enchères), l'imposteur, blind test en équipe
 data/artistes.js      la liste des tournois (« concept: true » : rangé avec les concepts)
 data/huntrill.js      les sons de Huntrill (un fichier par artiste ; format détaillé en haut de data/booba.js)
 data/projets-2026.js  les albums, mixtapes et EP sortis en 2026 (« mot: projet », pochettes Apple Music)

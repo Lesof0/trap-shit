@@ -14,7 +14,7 @@ const melange = l => { const o = l.slice(); for (let i = o.length - 1; i > 0; i-
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 // ---- données : data/jeux-<nom>.js remplit window.JEUX[nom], chargé seulement quand un jeu en a besoin ----
-const VERSION = 2, attente = {};
+const VERSION = 3, attente = {};
 function charger(...noms) {
   return Promise.all(noms.map(nom => (window.JEUX || {})[nom] || (attente[nom] = attente[nom] || new Promise((ok, ko) => {
     const s = document.createElement('script');
@@ -144,7 +144,7 @@ const fiche = x => `<div class="fiche">${x.img ? `<img src="${esc(x.img)}" alt="
 const menuArtistes = (D, val) => `<label class="fld">Artiste<select name="qui"><option value="">Tous les artistes</option>${D.artistes.map((a, i) => `<option value="${i}"${String(i) === String(val) ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`;
 
 // ---- joueurs ou équipes autour d'un même écran ----
-// affiche les prénoms et appelle lancer(noms) quand ils sont bons ; « plus » : réglages en plus, au-dessus du bouton
+// affiche les prénoms et appelle lancer(noms) quand ils sont bons (s'il renvoie une phrase, elle s'affiche comme erreur) ; « plus » : réglages en plus, au-dessus du bouton
 function joueurs({ min, max, mot, plus, bouton, lancer }) {
   const cle = 'apprap-noms-' + plat(mot), avant = A.local.get(cle, []);
   let noms = Array.isArray(avant) ? avant.filter(x => typeof x === 'string').slice(0, max) : [];
@@ -152,19 +152,22 @@ function joueurs({ min, max, mot, plus, bouton, lancer }) {
   const M = mot[0].toUpperCase() + mot.slice(1);
   const lire = () => { scene.querySelectorAll('[data-nom]').forEach(i => { noms[+i.dataset.nom] = i.value; }); };
   function dessine(focus) {
+    const choisis = focus === undefined ? [] : [...scene.querySelectorAll('input:checked, select')].map(i => [i.name, i.value]); // gardés quand on ajoute ou retire quelqu'un
     vue(`<form class="panel dl" novalidate><fieldset class="where"><legend>${M}s</legend><div class="plist">${noms.map((n, i) => `<div class="prow" style="--c:${couleur(i)}"><label for="nom-${i}"><span class="dot" aria-hidden="true"></span>${M} ${i + 1}</label>
       <input id="nom-${i}" data-nom="${i}" maxlength="${A.MAX_NOM}" value="${esc(n)}" placeholder="${M} ${i + 1}" autocomplete="off">
       ${noms.length > min ? `<button type="button" class="ghost x" data-a="retire" data-v="${i}" aria-label="Retirer : ${M} ${i + 1}">✕</button>` : ''}</div>`).join('')}</div></fieldset>
       ${noms.length < max ? `<div><button type="button" class="ghost" data-a="ajoute">+ Ajouter ${mot === 'équipe' ? 'une équipe' : 'un joueur'}</button></div>` : ''}
       ${plus ? plus() : ''}<p class="err" role="alert"></p><div class="dact"><button class="primary">${esc(bouton || 'Jouer')}</button></div></form>`, {
       ajoute() { lire(); noms.push(''); dessine(noms.length - 1); }, retire(i) { lire(); noms.splice(+i, 1); dessine(Math.min(+i, noms.length - 1)); } });
+    choisis.forEach(([nom, v]) => scene.querySelectorAll(`[name="${nom}"]`).forEach(i => { if (i.type === 'radio') i.checked = i.value === v; else i.value = v; }));
     if (focus !== undefined) scene.querySelector(`[data-nom="${focus}"]`).focus();
     scene.querySelector('form').addEventListener('submit', e => {
       e.preventDefault(); lire();
       const l = noms.map((n, i) => n.trim().slice(0, A.MAX_NOM) || `${M} ${i + 1}`), bas = l.map(plat);
       if (bas.some((n, i) => bas.indexOf(n) !== i)) { scene.querySelector('.err').textContent = 'Deux noms sont pareils : ajoute une initiale pour les distinguer.'; return; }
       A.local.set(cle, noms.map(n => n.trim().slice(0, A.MAX_NOM)));
-      lancer(l);
+      const refus = lancer(l);
+      if (typeof refus === 'string') scene.querySelector('.err').textContent = refus;
     });
   }
   dessine();
