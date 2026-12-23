@@ -102,7 +102,7 @@ sons: [
 ["jcvdems","JCVDEMS","Damso","s","BĒYĀH","2025-05-30","jcvdems/1815705934?i=1815705938","SCFPkQhxtb0"],
 ["loveisblind","Love is blind","Damso","s","BĒYĀH","2025-05-30","love-is-blind/1815705934?i=1815706495","T96RYWPB6yA"],
 ["papapaw","Pa Pa Paw","Damso & SARAH SEY","g","BĒYĀH","2025-05-29","pa-pa-paw/1815705934?i=1815706507","hxwQOw_i-Y0"],
-["magic","Magic","Damso ft. I.A.","g","BĒYĀH","2025-05-30","magic-feat-i-a/1815705934?i=1815706510","TJgVD530XTk"],
+["magic","Magic","Damso ft. I.A.","s","BĒYĀH","2025-05-30","magic-feat-i-a/1815705934?i=1815706510","TJgVD530XTk"],
 ["wolof","Wolof","Damso","s","BĒYĀH","2025-05-30","wolof/1815705934?i=1815706511","qzIP7JpE9CM"],
 ["quimademande","Qui m’a demandé","Damso","s","BĒYĀH","2025-05-30","qui-ma-demand%C3%A9/1815705934?i=1815706514","y2ZAqI2Y8Qo"],
 ["yatengosentimien","YA TENGO SENTIMIENTOS","Damso","s","BĒYĀH","2025-05-30","ya-tengo-sentimientos/1815705934?i=1815706515","DAylhYzjRHM"],

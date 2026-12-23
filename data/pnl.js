@@ -81,7 +81,7 @@ sons: [
 ["lion","Lion","PNL","s","Single","2015-12-02","lion/1064033976?i=1064034279","FKkhLWjN_I4"],
 ["mowgliii","MOWGLI II","PNL","s","Single","2019-06-05","mowgli-ii/1663878195?i=1663878740",""],
 ["tahia","Tahia","PNL","s","Single","2019-07-19","tahia/1473646747?i=1473646753","CpXPUMEhDNU"],
-["gaza","Gaza","Un jour de paix & PNL","f","Single","2023-12-09","gaza/1720417454?i=1720417800","Ej3Mybyg3SQ"],
+["gaza","Gaza","Un jour de paix & PNL","s","Single","2023-12-09","gaza/1720417454?i=1720417800","Ej3Mybyg3SQ"],
 ],
 
 // Ordre de départ « popularité » : streams (Deezer) et vues YouTube, à parts égales

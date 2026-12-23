@@ -62,7 +62,7 @@ sons: [
 ["macklebizzfreest","Mack le Bizz Freestyle","Dinos","s","Taciturne","2019-11-29","mack-le-bizz-freestyle/1494406819?i=1494407258","XR2ajfAn0dY"],
 ["arobse","Arob@se","Dinos","s","Taciturne","2019-11-29","arob-se/1494406819?i=1494407261","nl3YsRBhlpE"],
 ["quandlescaillera","Quand les cailleras prient","Dinos","s","Taciturne","2019-11-29","quand-les-cailleras-prient/1494406819?i=1494407263","NekQ_cRI2tc"],
-["lesgarconsnepleu","Les garçons ne pleurent pas","Dinos ft. Manu Dibango","g","Taciturne","2019-11-29","les-gar%C3%A7ons-ne-pleurent-pas-feat-manu-dibango/1494406819?i=1494407264","Y82hi1m699s"],
+["lesgarconsnepleu","Les garçons ne pleurent pas","Dinos ft. Manu Dibango","s","Taciturne","2019-11-29","les-gar%C3%A7ons-ne-pleurent-pas-feat-manu-dibango/1494406819?i=1494407264","Y82hi1m699s"],
 ["taciturne","Taciturne","Dinos ft. Dosseh","g","Taciturne","2019-11-29","taciturne-feat-dosseh/1494406819?i=1494407269","xPRbXCfTJ8s"],
 ["aurevoir","Au revoir","Dinos","s","Taciturne","2019-11-29","au-revoir/1494406819?i=1494407273","_euwIh9ii2Y"],
 ["booskataciturne","Booska taciturne","Dinos","s","Taciturne","2019-12-20","booska-taciturne/1494406819?i=1494407274","Eu16f6kG9mA"],

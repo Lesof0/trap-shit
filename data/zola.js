@@ -89,7 +89,7 @@ sons: [
 ["booskarocket","Booska Rocket","Zola","s","Single","2019-01-30","booska-rocket/1450551467?i=1450551468","9Sn5GWTose0"],
 ["booskasten","Booska'Sten","Zola","s","Single","2020-11-05","booskasten/1538467640?i=1538467643","bVObWiNK1KU"],
 ["papel","Papel","Zola","s","Single","2022-06-24","papel/1629226960?i=1629226967","lkWxSgZCAMA"],
-["gants","Gants","91 All Stars & Zola","f","Single","2022-07-14","gants/1633044151?i=1633044160","XvgfeEN0iNU"],
+["gants","Gants","91 All Stars & Zola","s","Single","2022-07-14","gants/1633044151?i=1633044160","XvgfeEN0iNU"],
 ["dual","Dua L","Vacra & Zola","f","Single","2026-04-10","dua-l/1889833315?i=1889833320","I-p4axQEx2U"],
 ["netflixchill","NETFLIX CHILL","Zola, Kalash & PRINC€","g","Single","2026-05-28","netflix-chill/6769112339?i=6769112340","MMrukVegwz0"],
 ["californiagirl","California Girl","Zola","s","Taxi 5 (Bande originale inspirée du film)","2018-04-06","california-girl/1363899192?i=1363899744","A2PMldDoKaQ"],

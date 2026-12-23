@@ -147,7 +147,7 @@ sons: [
 ["nadirhifi","NADIR HIFI","Tarik Azzouz & Jolagreen23","s","Chaque Jour (Tarik Azzouz)","2025-01-31","nadir-hifi/1790890966?i=1790891273","KjV-9t0O_jo"],
 ["disleur","dis-leur","63KLUF ft. Jolagreen23","f","Break The Curse (63KLUF)","2025-04-30","dis-leur-feat-jolagreen23/1810610168?i=1810610421","DWF7_M7K6qE"],
 ["bendotoutelanuit","Bendo Toute La Nuit","So La Lune ft. Jolagreen23","f","Nouveau Produit (So La Lune)","2025-05-16","bendo-toute-la-nuit-feat-jolagreen23/1813842175?i=1813842626","waW-APZp2w0"],
-["levigile","LE VIGILE","Skuna ft. Jolagreen23","f","FIN D’UNE ÈRE (Skuna)","2025-05-22","le-vigile-feat-jolagreen23/1815710980?i=1815711889","TY-eyHpytcU"],
+["levigile","LE VIGILE","Skuna ft. Jolagreen23","s","FIN D’UNE ÈRE (Skuna)","2025-05-22","le-vigile-feat-jolagreen23/1815710980?i=1815711889","TY-eyHpytcU"],
 ["player","PLAYER","Yaya D & Jolagreen23","f","ANSTZ (Yaya D)","2025-05-28","player/1816823712?i=1816823806","K-GcTNUBHjA"],
 ["tojifushiguro","TOJIFUSHIGURO","Theodorepourdevrai ft. Jolagreen23","f","DBMCSA (Theodorepourdevrai)","2025-06-19","tojifushiguro-feat-jolagreen23/1816973801?i=1816973809","uCHXQ6GvIj4"],
 ["lebonheursachete","Le bonheur s'achète","Favé ft. Jolagreen23","f","Pleins Phares, pt. 2 (Favé)","2025-10-10","le-bonheur-sach%C3%A8te-feat-jolagreen23/6766856805?i=6766857812","bEyAIurhbnA"],
