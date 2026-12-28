@@ -83,7 +83,7 @@ box.addEventListener('submit', async e => {
     else if (!r.erreur) { btn.textContent = 'Enregistrement des parties…'; await apresConnexion(); location.href = retour; return; }
   } else if (typ === 'oubli') {
     r = await N.oubli(email);
-    if (!r.erreur) { vue = 'attente'; info = `Si un compte existe pour ${email}, un e-mail avec un lien vient de partir. Clique dessus pour choisir un nouveau mot de passe.`; }
+    if (!r.erreur) { vue = 'attente'; info = `Si un compte existe pour ${email}, un e-mail avec un lien vient de partir. Ouvre-le dans ce navigateur, sur cet appareil, pour choisir un nouveau mot de passe.`; }
   } else if (typ === 'pseudo') {
     r = await N.changerPseudo(pseudo);
     if (!r.erreur) info = 'Pseudo enregistré.';

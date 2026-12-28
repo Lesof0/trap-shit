@@ -41,7 +41,8 @@ function client() {
     s.src = LIB; s.integrity = SRI; s.crossOrigin = 'anonymous';
     s.onload = () => {
       try {
-        const cl = window.supabase.createClient(C.supabaseUrl, C.supabaseCle, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+        // pkce : un lien de connexion ne marche que dans le navigateur qui l'a demandé, un lien piégé ne peut donc pas connecter au compte d'un autre
+        const cl = window.supabase.createClient(C.supabaseUrl, C.supabaseCle, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
         // ne pas appeler Supabase directement dans ce rappel (recommandation Supabase) : setTimeout
         cl.auth.onAuthStateChange((ev, session) => setTimeout(() => surChangement(ev, session), 0));
         ok(cl);
